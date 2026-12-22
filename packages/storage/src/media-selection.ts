@@ -45,7 +45,7 @@ export function sourceLabel(media: Media) {
 }
 
 export function mediaType(media: Media) {
-  return 'kind' in media ? media.kind : media.source === 'social' ? 'link' : 'video';
+  return 'kind' in media ? media.kind : media.source === 'social' && media.provider !== 'peertube' ? 'link' : 'video';
 }
 
 export function filterMedia(index: SelectionIndex, criteria: SelectionCriteria) {

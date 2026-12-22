@@ -5,6 +5,7 @@ import { eraseAllLocalData } from './erase-data';
 import { getLocalePreference, setLocalePreference, t, useLocale, type LocalePreference } from './i18n';
 import { Icon } from './Icon';
 import { InfoTip } from './InfoTip';
+import { Bookmarklet } from './Bookmarklet';
 import { openWelcome } from './Welcome';
 
 export function WorkspaceSettings() {
@@ -61,6 +62,7 @@ export function WorkspaceSettings() {
         <InfoTip topic={t('Passer les médias indisponibles')}>{t('En cas de restriction ou de format non pris en charge, le lecteur peut passer au média suivant. Une coupure réseau laisse le média en attente.')}</InfoTip>
       </div>
     </div>
+    <Bookmarklet />
     <div className="settings-group">
       <h3><Icon name="globe" /> {t('Confidentialité')}</h3>
       <div className="setting-row">

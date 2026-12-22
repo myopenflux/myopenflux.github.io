@@ -30,6 +30,9 @@ function fileTitle(path: string) {
 
 export function inspectMediaLink(input: string, override?: 'audio' | 'video') {
   const source = parseMedia(input, '', override ?? 'video');
+  if (source.source === 'social' && source.provider === 'peertube') {
+    return { source, title: source.title, hint: t('Vidéo {value}', { value: 'PeerTube' }) };
+  }
   if (source.source === 'social') {
     return { source, title: source.title, hint: t('Publication {value} · Ouverture à la source', { value: socialSourceNames[source.provider] }) };
   }
@@ -56,7 +59,7 @@ export function inspectMediaLink(input: string, override?: 'audio' | 'video') {
   const kind = override ?? detected ?? 'video';
   const title = fileTitle(url.pathname) || (kind === 'audio' ? t('Piste audio') : t('Vidéo'));
   return {
-    source: { ...source, kind, url: dropboxShare ? dropboxFileUrl(url, 'play') : source.url }, title, detected,
+    source: { ...source, kind, url: dropboxShare ? dropboxFileUrl(url, 'play') : source.url }, title, detected, dropbox: dropboxShare,
     hint: dropboxShare ? t('Fichier Dropbox partagé')
       : detected ? (detected === 'audio' ? t('Fichier audio détecté') : t('Fichier vidéo détecté')) : t('Lien direct'),
   };

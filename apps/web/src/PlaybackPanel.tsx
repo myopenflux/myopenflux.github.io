@@ -4,6 +4,7 @@ import { socialSourceNames } from '../../../packages/player/src/social-link';
 import { dropboxFileUrl, isDropboxFileLink } from '../../../packages/player/src/dropbox';
 import { primaryPlaybackAction } from './playback-controls';
 import { DrivePreview } from './DrivePreview';
+import { PeerTubePlayer } from './PeerTubePlayer';
 import { Icon } from './Icon';
 import type { createPlayer } from '../../../packages/player/src/controller';
 import { t } from './i18n';
@@ -22,12 +23,14 @@ type Props = {
 export function PlaybackPanel({ player, queue, host, chooseFile, showNavigation = true, resumeAt, onResume }: Props) {
   const current = queue.entries[queue.index];
   const external = current?.source === 'social' ? current : undefined;
+  const peertube = external?.provider === 'peertube' ? external : undefined;
   const drive = current?.source === 'drive' ? current : undefined;
   const unavailable = queue.state === 'unavailable' || queue.state === 'queue-exhausted';
   const primary = primaryPlaybackAction(player, queue, chooseFile);
   const nativeUrl = current?.source === 'native' ? new URL(current.url) : undefined;
   const dropbox = nativeUrl && isDropboxFileLink(nativeUrl);
   const status = drive ? t('Utilise les commandes de Drive pour la lecture, puis clique sur Suivant pour reprendre la playlist.')
+    : peertube ? t('À la fin de la vidéo, clique sur Suivant.')
     : external ? t('Cette publication s’ouvre sur le site d’origine.') : unavailable
     ? current?.source === 'local' && !current.file ? t('Rattache le fichier local pour le lire.')
     : queue.reason === 'restricted' ? current?.source === 'vimeo'
@@ -50,6 +53,7 @@ export function PlaybackPanel({ player, queue, host, chooseFile, showNavigation 
       {current && <h2 className="current-title">{current.title}</h2>}
         <div ref={host} className="media-host" />
         {drive && <DrivePreview key={drive.id} url={drive.url} title={drive.title} />}
+        {peertube && <PeerTubePlayer key={peertube.id} url={peertube.url} title={peertube.title} />}
         <p role="status">{status}</p>
         {queue.entries.length > 0 && (
           <div className="controls">

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import standaloneCode from 'ajv/dist/standalone/index.js';
 import addFormats from 'ajv-formats';
+import { peertubeHosts } from './packages/player/src/social-link';
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -19,7 +20,8 @@ const contentSecurityPolicy = [
   // Direct media links and public .mof files may live on any HTTPS host.
   "media-src 'self' blob: https:",
   "connect-src 'self' https:",
-  "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com https://drive.google.com",
+  ['frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com https://drive.google.com',
+    ...peertubeHosts.map(host => 'https://' + host)].join(' '),
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

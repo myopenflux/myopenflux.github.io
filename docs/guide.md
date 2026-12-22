@@ -91,6 +91,14 @@ Depuis un lien de lecture, « Suivre » ajoute la playlist à « Playlists suivi
 
 Le suivi fonctionne sans compte. Il est lié au site et au navigateur utilisés, sans synchronisation entre appareils, notification ni téléchargement hors ligne des médias.
 
+## Ajouter depuis une page
+
+Dans Paramètres, fais glisser « Ajouter à MyOpenFlux » dans ta barre de favoris. Sur la page d’un média, clique sur ce favori : MyOpenFlux s’ouvre avec le lien et le titre préremplis. Rien n’est ajouté tant que tu ne cliques pas sur « Ajouter à la file ». Le lien voyage après le « # » de l’adresse, il n’est donc pas envoyé à l’hébergeur de l’application.
+
+## Vérifier les liens
+
+Dans la file, « Vérifier les liens » demande à YouTube et Vimeo si chaque vidéo existe encore. Les médias introuvables, privés ou non intégrables sont listés, et tu choisis de les retirer ou non. Les autres sources et les blocages par pays ne sont pas vérifiés.
+
 ## Regarder plus tard
 
 « Plus tard » enregistre un média depuis ta file de lecture ou une playlist partagée. Retrouve-le dans « Regarder plus tard » en ouvrant ton espace. Les liens web identiques d’une même source ne sont ajoutés qu’une fois. Un fichier local rattaché est conservé comme copie dans ce navigateur. La lecture ou la fin d’un média ne l’enlève pas de cette liste.

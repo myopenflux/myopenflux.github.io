@@ -39,9 +39,11 @@ import { t, useLocale } from './i18n';
 import { thumbCategory } from './Thumb';
 import { UpNext } from './UpNext';
 import { IconButton } from './IconButton';
+import { LinkCheck } from './LinkCheck';
+import { readIncomingLink, type IncomingLink } from './incoming-link';
 
 type WorkspaceView = 'studio' | 'explorer' | 'library' | 'share' | 'settings';
-type WorkspaceRoute = { view: WorkspaceView; shelf?: LibraryShelf; libraryId?: string; requestedId?: string; autoPublish?: boolean; panel?: "backup"; create?: boolean };
+type WorkspaceRoute = { view: WorkspaceView; shelf?: LibraryShelf; libraryId?: string; requestedId?: string; autoPublish?: boolean; panel?: "backup"; create?: boolean; incoming?: IncomingLink };
 type ReadOnlySelection = { title: string; entries: Media[]; origin: "explorer" | "library" };
 type RestoredWorkspace = (draft: EditorDraft | undefined, mode: 'merge' | 'replace') => void;
 
@@ -83,6 +85,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
   const preferences = useMediaPreferences();
   const [pickerMedia, setPickerMedia] = useState<Media>();
   const [notice, setNotice] = useState('');
+  const [incoming, setIncoming] = useState<IncomingLink>();
   const [shared, setShared] = useState<FollowTarget>();
   const [sharedBranding, setSharedBranding] = useState<Branding>();
   const [fetchError, setFetchError] = useState('');
@@ -93,7 +96,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
   const studioOpen = inStudio && organizing;
   // Rien à lire : on n'affiche pas un lecteur vide, la zone d'ajout prend la place.
   const readerHidden = queue.entries.length === 0 && (view !== 'studio' || inStudio);
-  const addZone = (title: string) => <AddZone title={title} onFiles={addFiles} onChoose={() => chooseFile()} onAdd={addMedia} error={error} />;
+  const addZone = (title: string) => <AddZone title={title} onFiles={addFiles} onChoose={() => chooseFile()} onAdd={addMedia} incoming={incoming} error={error} />;
   const pageTitle = selection?.title ?? (isShared ? shared?.name ?? t('Playlist partagée')
     : view === 'explorer' ? t('Explorer') : view === 'library' ? t('Ma bibliothèque') : view === 'share' ? t('Partager') : view === 'settings' ? t('Paramètres') : t('Créer'));
   useEffect(() => { document.title = `${pageTitle} · MyOpenFlux`; }, [pageTitle]);
@@ -106,6 +109,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
   const createRequested = route?.create;
   useEffect(() => {
     if (!createRequested) return;
+    setIncoming(route?.incoming);
     setOrganizing(true);
     setStudioStep(1);
     window.history.replaceState(window.history.state, '', '#/');
@@ -319,6 +323,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
     player.add(media);
     remember(media);
     setError('');
+    setIncoming(undefined);
   }
 
   function addLocalFile(event: ChangeEvent<HTMLInputElement>) {
@@ -490,6 +495,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
             onChange={event => player.setAutoNext(event.currentTarget.checked)} /> {t('Enchaîner automatiquement')}</label>}
           </div>
         </div>
+        {!isShared && !studioOpen && <LinkCheck key={route?.requestedId} entries={queue.entries} onRemove={id => player.removeMany([id])} />}
         {!studioOpen && queue.entries.length > 0 && <PlaybackModes player={player} repeat={queue.prefs.repeat} count={queue.entries.length} />}
         {studioOpen
           ? <QueueStudio entries={queue.entries} activeIndex={queue.index} view={studioView} onView={setStudioView} step={studioStep} onStep={changeStep} addSlot={addZone(t('Ajouter à la playlist'))}
@@ -662,7 +668,8 @@ function Router() {
     : { view: 'studio', requestedId: path === '/studio' ? params.get('playlist') ?? undefined : undefined,
       autoPublish: path === '/studio' && params.get('partager') === '1',
       panel: path === '/studio' && params.get('outil') === 'sauvegarde' ? 'backup' : undefined,
-      create: path === '/' && params.get('ajouter') === '1' };
+      create: path === '/' && params.get('ajouter') === '1',
+      incoming: path === '/' ? readIncomingLink(params) : undefined };
   return <LocalEditor route={route} />;
 }
 

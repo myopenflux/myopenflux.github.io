@@ -606,19 +606,26 @@ test('importe un flux RSS de podcast sans requête réseau et refuse un XML host
   await expect(page.getByRole('button', { name: 'Le Podcast 2 médias' })).toBeVisible();
 });
 
-test('ouvre une vidéo PeerTube à la source sans contacter l’instance ni inventer d’autres sites', async ({ page }) => {
+test('lit une vidéo PeerTube sur place après un clic, sans contacter l’instance avant', async ({ page }) => {
   await setup(page);
   const outbound: string[] = [];
   page.on('request', request => {
     if (/framatube\.org|example-tube\.test/.test(request.url())) outbound.push(request.url());
   });
-  const video = 'https://framatube.org/w/9c9de5e8-0a1e-484a-b099-e80766180a6d';
-  await add(page, 'https://framatube.org/videos/watch/9c9de5e8-0a1e-484a-b099-e80766180a6d?start=10s', 'Vidéo libre');
-  await expect(page.getByRole('link', { name: 'Ouvrir sur PeerTube', exact: true })).toHaveAttribute('href', video);
-  await expect(page.locator('iframe, video, audio')).toHaveCount(0);
-  await add(page, 'https://example-tube.test/w/9c9de5e8-0a1e-484a-b099-e80766180a6d', 'Autre site');
+  await page.route('https://framatube.org/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><p>Lecteur PeerTube de test</p>' }));
+  const id = '9c9de5e8-0a1e-484a-b099-e80766180a6d';
+  await add(page, `https://framatube.org/videos/watch/${id}?start=10s`, 'Vidéo libre');
+  await expect(page.getByRole('link', { name: 'Ouvrir sur PeerTube', exact: true })).toHaveAttribute('href', `https://framatube.org/w/${id}`);
+  await add(page, `https://example-tube.test/w/${id}`, 'Autre site');
   await expect(page.getByRole('button', { name: 'Autre site Audio direct', exact: true })).toBeVisible();
+  await expect(page.locator('iframe, video, audio')).toHaveCount(0);
   expect(outbound).toEqual([]);
+  await page.getByRole('button', { name: 'Lire', exact: true }).click();
+  const frame = page.locator('iframe[title="Lecteur PeerTube — Vidéo libre"]');
+  await expect(frame).toHaveAttribute('src', `https://framatube.org/videos/embed/${id}?autoplay=1&p2p=0`);
+  await expect(frame.contentFrame().getByText('Lecteur PeerTube de test')).toBeVisible();
+  await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+  await expect(frame).toHaveCount(0);
 });
 
 test('répète le média en cours quand la répétition est activée', async ({ page }) => {

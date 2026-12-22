@@ -3,11 +3,12 @@ import { inspectMediaLink, fetchVimeoTitle } from './media-intake';
 import type { Media } from '../../../packages/player/src/media';
 import { t } from './i18n';
 import { Icon } from './Icon';
+import type { IncomingLink } from './incoming-link';
 
 type Kind = 'audio' | 'video';
 type Suggestion = Awaited<ReturnType<typeof fetchVimeoTitle>>;
 
-export function AddMedia({ onAdd }: { onAdd(media: Media): void }) {
+export function AddMedia({ onAdd, incoming }: { onAdd(media: Media): void; incoming?: IncomingLink }) {
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<Kind>();
@@ -15,7 +16,22 @@ export function AddMedia({ onAdd }: { onAdd(media: Media): void }) {
   const [lookup, setLookup] = useState<'pending' | 'unavailable'>();
   const [suggestion, setSuggestion] = useState<Suggestion>();
   const request = useRef<AbortController | null>(null);
+  const submit = useRef<HTMLButtonElement>(null);
+  const [received, setReceived] = useState(false);
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (!incoming) return;
+    request.current?.abort();
+    request.current = null;
+    setUrl(incoming.url);
+    setTitle(incoming.title);
+    setKind(undefined);
+    setError('');
+    setLookup(undefined);
+    setSuggestion(undefined);
+    setReceived(true);
+    requestAnimationFrame(() => submit.current?.focus());
+  }, [incoming]);
 
   let link: ReturnType<typeof inspectMediaLink> | undefined;
   let linkError = '';
@@ -46,6 +62,7 @@ export function AddMedia({ onAdd }: { onAdd(media: Media): void }) {
     setTitle('');
     setKind(undefined);
     setError('');
+    setReceived(false);
     resetLookup();
   }
 
@@ -70,6 +87,7 @@ export function AddMedia({ onAdd }: { onAdd(media: Media): void }) {
       <label>{t('Lien du média')}<input name="url" type="url" value={url} placeholder={t('Adresse du média ou de la publication')} required
         onChange={event => {
           setUrl(event.currentTarget.value);
+          setReceived(false);
           setError('');
           resetLookup();
         }} /></label>
@@ -92,6 +110,8 @@ export function AddMedia({ onAdd }: { onAdd(media: Media): void }) {
       {t('Cette page')} {link.unsupported} {t('s’ouvre sur le site d’origine.')}
       {' '}<a href={link.url} target="_blank" rel="noopener noreferrer">{t('Ouvrir à la source')}</a>
     </p>}
+    {received && !error && (linkError ? <p role="alert">{linkError}</p>
+      : source?.source === 'native' && !link?.detected && !link?.dropbox && <p role="alert">{t('Aucun média reconnu à cette adresse. Vérifie le lien avant de l’ajouter.')}</p>)}
     {error && <p role="alert">{error}</p>}
     {source?.source === 'vimeo' && <div className="media-title-lookup">
       <button type="button" className="secondary" disabled={lookup === 'pending'}
@@ -102,6 +122,6 @@ export function AddMedia({ onAdd }: { onAdd(media: Media): void }) {
         <button type="button" className="secondary" onClick={() => setTitle(suggestion.title)}>{t('Utiliser ce titre')}</button>
       </div>}
     </div>}
-    <button type="submit"><Icon name="plus" />{t('Ajouter à la file')}</button>
+    <button ref={submit} type="submit"><Icon name="plus" />{t('Ajouter à la file')}</button>
   </form>;
 }

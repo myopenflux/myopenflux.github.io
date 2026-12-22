@@ -925,3 +925,20 @@ section[data-discover] .controls { grid-row: 4; justify-content: center; positio
   .welcome-uses li { padding: .45rem .7rem; font-size: .92rem; }
   .welcome-dots { margin: .75rem 0 .5rem; }
 }
+
+/* Vérifier les liens, favori « Ajouter à MyOpenFlux » */
+.link-check { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.link-check > .hint { flex: 1 1 12rem; margin: 0; }
+.link-check > .hint:focus { outline: none; }
+.link-check-list { flex: 1 1 100%; min-width: 0; max-width: 100%; margin: 0; padding: 0; list-style: none; }
+.link-check-list li { display: flex; align-items: center; gap: .5rem; padding: .4rem 0; border-top: 1px solid var(--mof-border); }
+.link-check-list li > span { flex: 1; min-width: 0; }
+.link-check-list strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-check-list small { color: var(--mof-text-muted); }
+.link-check-open { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--mof-text); }
+.bookmarklet { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: .4rem 1.1rem .4rem .5rem; border-radius: 999px; background: var(--mof-accent); color: var(--mof-accent-ink); font-weight: 700; text-decoration: none; cursor: grab; box-shadow: 0 6px 16px color-mix(in srgb, var(--mof-accent) 28%, transparent); }
+.bookmarklet:hover { background: color-mix(in srgb, var(--mof-accent) 86%, var(--mof-text)); }
+.bookmarklet:active { cursor: grabbing; }
+.bookmarklet-symbol { flex: none; }
+.bookmarklet-symbol rect { fill: currentColor; }
+.bookmarklet-symbol path { fill: none; stroke: var(--mof-accent); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }

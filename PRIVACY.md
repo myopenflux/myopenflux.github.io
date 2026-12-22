@@ -24,6 +24,8 @@ Quand vous lisez un média, votre navigateur contacte directement le service con
 - **YouTube** (lecteur intégré via `youtube-nocookie.com`) ;
 - **Vimeo** (lecteur intégré, titre du média) ;
 - **TikTok** (lecteur intégré) ;
+- **PeerTube** (lecteur intégré de framatube.org, tilvids.com, video.blender.org ou diode.zone, partage pair à pair désactivé) ;
+- **vérification des liens** : seulement si vous cliquez sur « Vérifier les liens », YouTube et Vimeo reçoivent l'adresse de chaque vidéo de la file et voient votre adresse IP ;
 - **Google Drive** (lecteur intégré pour un fichier partagé) ;
 - **liens directs et flux RSS** : l'hébergeur du fichier ou du flux que vous saisissez ;
 - **miniatures de YouTube et Vimeo** : *désactivées par défaut*. Si vous activez cette option dans Paramètres, les images sont chargées depuis `i.ytimg.com` et `i.vimeocdn.com`, qui voient alors votre adresse IP ;

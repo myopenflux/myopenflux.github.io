@@ -3,17 +3,19 @@ import type { Media } from '../../../packages/player/src/media';
 import { AddMedia } from './AddMedia';
 import { Icon } from './Icon';
 import { t } from './i18n';
+import type { IncomingLink } from './incoming-link';
 
 function carriesFiles(event: DragEvent) {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files');
 }
 
 // Une seule zone pour tout ajouter : déposer ou choisir des fichiers, ou coller un lien.
-export function AddZone({ title, onFiles, onChoose, onAdd, error }: {
+export function AddZone({ title, onFiles, onChoose, onAdd, incoming, error }: {
   title: string;
   onFiles(files: File[]): void;
   onChoose(): void;
   onAdd(media: Media): void;
+  incoming?: IncomingLink;
   error?: string;
 }) {
   const [dragging, setDragging] = useState(false);
@@ -38,7 +40,7 @@ export function AddZone({ title, onFiles, onChoose, onAdd, error }: {
         <small>{t('Le fichier reste sur ton appareil : il ne sera pas partagé.')}</small>
       </div>
       <p className="add-or" aria-hidden="true"><span>{t('ou')}</span></p>
-      <div className="add-link"><AddMedia onAdd={onAdd} /></div>
+      <div className="add-link"><AddMedia onAdd={onAdd} incoming={incoming} /></div>
     </div>
     {error && <p role="alert">{error}</p>}
   </section>;

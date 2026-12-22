@@ -20,7 +20,7 @@ Interface en français et en anglais, selon la langue de ton appareil. Installab
 - Publier une playlist dans un fichier MOF 1.0, la partager par lien, la suivre, l'intégrer à un site avec le lecteur Embed.
 - Sauvegarder et restaurer ton espace, dont un dossier de sauvegarde automatique.
 
-Sources lues dans l'application : fichiers directs, YouTube, Vimeo, TikTok, Google Drive et Dropbox. Instagram, Facebook, X, PeerTube et Dailymotion s'ouvrent à la source.
+Sources lues dans l'application : fichiers directs, YouTube, Vimeo, TikTok, Google Drive, Dropbox et quatre instances PeerTube (framatube.org, tilvids.com, video.blender.org, diode.zone). Instagram, Facebook, X et Dailymotion s'ouvrent à la source.
 
 ## Démarrer
 
@@ -43,7 +43,7 @@ La CI exécute aussi la recette sur Firefox, WebKit et deux profils mobiles ému
 
 ## À faire
 
-Lecteurs PeerTube et Dailymotion intégrés (Dailymotion demande un lecteur configuré sur un compte partenaire et un script tiers), OneDrive, Nextcloud et autres connecteurs, relecture manuelle d'accessibilité (clavier, lecteur d'écran), déploiement public (GitHub Pages).
+Lecteur Dailymotion intégré (il demande un lecteur configuré sur un compte partenaire et un script tiers), OneDrive, Nextcloud et autres connecteurs, relecture manuelle d'accessibilité (clavier, lecteur d'écran), déploiement public (GitHub Pages).
 
 ## Licence
 
