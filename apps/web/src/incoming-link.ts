@@ -9,7 +9,8 @@ export function readIncomingLink(params: URLSearchParams): IncomingLink | undefi
 
 // « (3) Titre de la vidéo - YouTube » devient « Titre de la vidéo ».
 export function cleanPageTitle(title: string) {
-  const text = title.normalize('NFC').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim()
+  // Le titre vient d'une adresse : il est borné avant tout traitement, pour qu'un lien fabriqué ne puisse pas figer l'onglet.
+  const text = title.slice(0, 1000).normalize('NFC').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim()
     .replace(/^\(\d+\+?\)\s+/, '')
     .replace(/\s+(?:[-–—|]|on)\s+(?:YouTube(?: Music)?|Vimeo|TikTok|Dailymotion|Instagram|Facebook|Google Drive|Dropbox)$/i, '');
   return Array.from(text).slice(0, 160).join('').trim();
