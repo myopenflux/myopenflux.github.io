@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "bundle",
+  "id": "doc-demo-bundle",
+  "revision": 1,
+  "updatedAt": "2026-12-18T10:00:00Z",
+  "libraries": [
+    {
+      "library": {
+        "id": "lib-demo",
+        "name": "Mon univers",
+        "theme": {
+          "id": "theme-graphite",
+          "name": "Graphite et menthe",
+          "mode": "dark",
+          "colors": {
+            "background": "#15171E",
+            "surface": "#1F2630",
+            "text": "#F5F7F9",
+            "muted": "#AEB9C7",
+            "accent": "#77D6B2",
+            "border": "#343D48",
+            "accentInk": "#112C23"
+          },
+          "headingFont": "space-grotesk",
+          "bodyFont": "inter",
+          "radius": 7,
+          "layout": "console"
+        }
+      },
+      "playlists": [
+        {
+          "id": "p1",
+          "title": "Découvertes",
+          "items": [
+            {
+              "id": "i1",
+              "mediaId": "m1"
+            },
+            {
+              "id": "i2",
+              "mediaId": "m2"
+            },
+            {
+              "id": "i3",
+              "mediaId": "m1"
+            }
+          ]
+        }
+      ],
+      "media": [
+        {
+          "id": "m1",
+          "type": "video",
+          "title": "Découverte vidéo — référence fictive",
+          "source": {
+            "provider": "direct",
+            "url": "https://example.org/demo.mp4"
+          },
+          "tags": [
+            "culture"
+          ]
+        },
+        {
+          "id": "m2",
+          "type": "audio",
+          "title": "Épisode audio — référence fictive",
+          "source": {
+            "provider": "direct",
+            "url": "https://example.org/demo.mp3"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "personal-backup",
+  "id": "doc-demo-personal-backup",
+  "revision": 1,
+  "updatedAt": "2026-12-18T10:00:00Z",
+  "libraries": [
+    {
+      "library": {
+        "id": "lib-demo",
+        "name": "Mon univers",
+        "theme": {
+          "id": "theme-graphite",
+          "name": "Graphite et menthe",
+          "mode": "dark",
+          "colors": {
+            "background": "#15171E",
+            "surface": "#1F2630",
+            "text": "#F5F7F9",
+            "muted": "#AEB9C7",
+            "accent": "#77D6B2",
+            "border": "#343D48",
+            "accentInk": "#112C23"
+          },
+          "headingFont": "space-grotesk",
+          "bodyFont": "inter",
+          "radius": 7,
+          "layout": "console"
+        }
+      },
+      "visibility": "private",
+      "revision": 1,
+      "mediaIds": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "playlists": [
+        {
+          "id": "p1",
+          "title": "Découvertes",
+          "items": [
+            {
+              "id": "i1",
+              "mediaId": "m1"
+            },
+            {
+              "id": "i2",
+              "mediaId": "m2"
+            },
+            {
+              "id": "i3",
+              "mediaId": "m1"
+            }
+          ],
+          "mode": "manual",
+          "revision": 1,
+          "visibility": "shareable"
+        },
+        {
+          "id": "p2",
+          "title": "Favoris",
+          "mode": "smart",
+          "filter": {
+            "favorite": true
+          },
+          "items": [],
+          "visibility": "private",
+          "revision": 1
+        }
+      ]
+    }
+  ],
+  "media": [
+    {
+      "id": "m1",
+      "type": "video",
+      "title": "Découverte vidéo — référence fictive",
+      "source": {
+        "provider": "direct",
+        "url": "https://example.org/demo.mp4"
+      },
+      "tags": [
+        "culture"
+      ],
+      "revision": 1,
+      "visibility": "shareable"
+    },
+    {
+      "id": "m2",
+      "type": "audio",
+      "title": "Épisode audio — référence fictive",
+      "source": {
+        "provider": "direct",
+        "url": "https://example.org/demo.mp3"
+      },
+      "revision": 1,
+      "visibility": "shareable"
+    },
+    {
+      "id": "m3",
+      "type": "audio",
+      "title": "Fichier local à réassocier",
+      "source": {
+        "provider": "local",
+        "fileRef": "local-01",
+        "displayName": "audio.mp3"
+      },
+      "revision": 1,
+      "visibility": "private"
+    }
+  ],
+  "interactions": [
+    {
+      "mediaKey": "direct:https://example.org/demo.mp4",
+      "favorite": true,
+      "watchLater": false,
+      "seen": false,
+      "vote": 1,
+      "updatedAt": "2026-12-18T10:00:00Z"
+    }
+  ],
+  "history": [],
+  "followed": [
+    {
+      "id": "follow1",
+      "url": "https://example.org/library.json",
+      "remoteLibraryId": "lib-remote"
+    }
+  ],
+  "themes": [
+    {
+      "id": "theme-graphite",
+      "name": "Graphite et menthe",
+      "mode": "dark",
+      "colors": {
+        "background": "#15171E",
+        "surface": "#1F2630",
+        "text": "#F5F7F9",
+        "muted": "#AEB9C7",
+        "accent": "#77D6B2",
+        "border": "#343D48",
+        "accentInk": "#112C23"
+      },
+      "headingFont": "space-grotesk",
+      "bodyFont": "inter",
+      "radius": 7,
+      "layout": "console"
+    }
+  ],
+  "settings": {
+    "autoSkip": true,
+    "externalLoad": "on-click",
+    "backupMode": "automatic"
+  }
+}

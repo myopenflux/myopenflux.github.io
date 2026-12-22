@@ -1,0 +1,89 @@
+/* MyOpenFlux design tokens | 1.0 */
+:root, [data-theme="dark"] {
+  --mof-background: #0D0E12;
+  --mof-surface: #151823;
+  --mof-border: #262A3A;
+  --mof-text: #F3F4F8;
+  --mof-text-muted: #A3AABB;
+  --mof-accent: #9DB0FF;
+  --mof-accent-ink: #0B1030;
+  --mof-focus: #B9C6FF;
+  --mof-border-interactive: #7B8296;
+  --mof-error: #FFAAA9;
+  --mof-warning: #F5C77C;
+  --mof-success: #77D6B2;
+}
+[data-theme="light"] {
+  --mof-background: #F5F7F9;
+  --mof-surface: #FFFFFF;
+  --mof-border: #D4DBE1;
+  --mof-text: #15171E;
+  --mof-text-muted: #536170;
+  --mof-accent: #216E58;
+  --mof-accent-ink: #FFFFFF;
+  --mof-focus: #216E58;
+  --mof-border-interactive: #727E89;
+  --mof-error: #A12832;
+  --mof-warning: #805210;
+  --mof-success: #216E58;
+}
+@media (prefers-color-scheme: light) {
+[data-theme="system"] {
+  --mof-background: #F5F7F9;
+  --mof-surface: #FFFFFF;
+  --mof-border: #D4DBE1;
+  --mof-text: #15171E;
+  --mof-text-muted: #536170;
+  --mof-accent: #216E58;
+  --mof-accent-ink: #FFFFFF;
+  --mof-focus: #216E58;
+  --mof-border-interactive: #727E89;
+  --mof-error: #A12832;
+  --mof-warning: #805210;
+  --mof-success: #216E58;
+}
+}
+@media (prefers-color-scheme: dark) {
+[data-theme="system"] {
+  --mof-background: #0D0E12;
+  --mof-surface: #151823;
+  --mof-border: #262A3A;
+  --mof-text: #F3F4F8;
+  --mof-text-muted: #A3AABB;
+  --mof-accent: #9DB0FF;
+  --mof-accent-ink: #0B1030;
+  --mof-focus: #B9C6FF;
+  --mof-border-interactive: #7B8296;
+  --mof-error: #FFAAA9;
+  --mof-warning: #F5C77C;
+  --mof-success: #77D6B2;
+}
+}
+:root {
+  --mof-font-heading: "Space Grotesk", sans-serif;
+  --mof-font-body: Inter, sans-serif;
+  --mof-radius-sm: 4px;
+  --mof-radius-md: 7px;
+  --mof-radius-lg: 12px;
+  --mof-space-1: 4px;
+  --mof-space-2: 8px;
+  --mof-space-3: 12px;
+  --mof-space-4: 16px;
+  --mof-space-5: 24px;
+  --mof-space-6: 32px;
+  --mof-space-7: 48px;
+  --mof-space-8: 64px;
+  --mof-touch-target: 44px;
+  --mof-motion: 150ms;
+  --mof-font-body-size: 16px;
+  --mof-font-small-size: 14px;
+  --mof-font-meta-size: 12px;
+  --mof-accent-soft: color-mix(in srgb, var(--mof-accent) 14%, transparent);
+  --mof-hover: color-mix(in srgb, var(--mof-text) 8%, transparent);
+  --mof-shadow: 0 6px 24px rgb(0 0 0 / .28);
+}
+@media (prefers-reduced-motion: reduce){ :root { --mof-motion: 0ms; } }
+@font-face { font-family: "Inter"; src: url("../fonts/Inter/Inter_400Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("../fonts/Inter/Inter_700Bold.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("../fonts/SpaceGrotesk/SpaceGrotesk_400Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("../fonts/SpaceGrotesk/SpaceGrotesk_700Bold.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }

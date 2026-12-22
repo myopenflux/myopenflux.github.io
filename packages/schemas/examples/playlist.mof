@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "playlist",
+  "id": "doc-demo-playlist",
+  "revision": 1,
+  "updatedAt": "2026-12-18T10:00:00Z",
+  "playlist": {
+    "id": "p1",
+    "title": "Découvertes",
+    "items": [
+      {
+        "id": "i1",
+        "mediaId": "m1"
+      },
+      {
+        "id": "i2",
+        "mediaId": "m2"
+      },
+      {
+        "id": "i3",
+        "mediaId": "m1"
+      }
+    ]
+  },
+  "media": [
+    {
+      "id": "m1",
+      "type": "video",
+      "title": "Découverte vidéo — référence fictive",
+      "source": {
+        "provider": "direct",
+        "url": "https://example.org/demo.mp4"
+      },
+      "tags": [
+        "culture"
+      ]
+    },
+    {
+      "id": "m2",
+      "type": "audio",
+      "title": "Épisode audio — référence fictive",
+      "source": {
+        "provider": "direct",
+        "url": "https://example.org/demo.mp3"
+      }
+    }
+  ]
+}

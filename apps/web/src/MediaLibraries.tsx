@@ -1,0 +1,175 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { coverTypes, isLibraryColor, libraryColors, type Branding, type LibraryColor } from '../../../packages/storage/src/library-identity';
+import { Icon } from './Icon';
+import { BrandingFields } from './BrandingFields';
+import {
+  DEFAULT_LIBRARY, type LibraryDetails, type MediaLibrary, type PlaylistSummary, playlistLibraryId,
+} from '../../../packages/storage/src/playlists';
+import { prepareLibraryCover } from './library-cover';
+import { t } from './i18n';
+import { InfoTip } from './InfoTip';
+
+type Props = {
+  libraries: MediaLibrary[];
+  playlists: PlaylistSummary[];
+  selected: string;
+  busy: boolean;
+  onSelect(id: string): void;
+  onSave(details: LibraryDetails, previous?: MediaLibrary): Promise<boolean>;
+  onDuplicate(id: string): void;
+  onArchive(id: string, archived: boolean): void;
+  onDelete(id: string): void;
+};
+
+export function Cover({ file }: { file: File }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return url && <img className="library-cover" src={url} alt={t('')} onError={() => setUrl('')} />;
+}
+
+function LibraryForm({ previous, busy, onSave, onClose }: {
+  previous?: MediaLibrary;
+  busy: boolean;
+  onSave: Props['onSave'];
+  onClose(): void;
+}) {
+  const [name, setName] = useState(previous?.name ?? '');
+  const [color, setColor] = useState<LibraryColor>(previous?.color ?? 'mint');
+  const [cover, setCover] = useState(previous?.cover);
+  const [branding, setBranding] = useState<Branding>(previous?.branding ?? {});
+  const [preparing, setPreparing] = useState(false);
+  const [error, setError] = useState('');
+  const pending = busy || preparing;
+
+  async function pickCover(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    setError('');
+    setPreparing(true);
+    try {
+      setCover(await prepareLibraryCover(file));
+    } catch (issue) {
+      setError(issue instanceof Error ? t(issue.message) : t('La couverture ne peut pas être ouverte.'));
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const data = new FormData(event.currentTarget);
+    const description = String(data.get('description') ?? '');
+    const credit = String(data.get('credit') ?? '');
+    if (await onSave({ name, description, credit, color, cover, branding }, previous)) onClose();
+  }
+
+  return <form className="playlist-form library-form" onSubmit={submit}>
+    <label>{t('Nom de la médiathèque')}<input required maxLength={80} readOnly={busy}
+      value={name} onChange={event => setName(event.currentTarget.value)} /></label>
+    <details className="library-identity" open={Boolean(previous)}>
+      <summary><Icon name="sparkles" />{t('Apparence et description')}</summary>
+      <label>{t('Description de la médiathèque')}
+        <textarea name="description" rows={3} maxLength={400} defaultValue={previous?.description} readOnly={busy} />
+      </label>
+      <label>{t('Crédit ou signature')}<input name="credit" maxLength={120} defaultValue={previous?.credit} readOnly={busy} /></label>
+      <label>{t('Couleur de la médiathèque')}<select value={color} disabled={busy} onChange={event => {
+        const value = event.currentTarget.value;
+        if (isLibraryColor(value)) setColor(value);
+      }}>
+        {libraryColors.map(option => <option key={option.id} value={option.id}>{t(option.name)}</option>)}
+      </select></label>
+      <label>{t('Image de couverture')}<input type="file" accept={coverTypes.join(',')} disabled={pending}
+        aria-describedby="library-cover-hint" onChange={event => void pickCover(event)} /></label>
+      <p id="library-cover-hint">{t('JPEG, PNG ou WebP, 8 Mo maximum. L’image est stockée dans ce navigateur.')}</p>
+      {preparing && <p aria-live="polite">{t('Préparation de l’image…')}</p>}
+      {error && <p role="alert">{error}</p>}
+      <BrandingFields value={branding} idPrefix="library" disabled={busy} onChange={setBranding} />
+      <div className="library-preview" data-library-color={color}>
+        {cover && <Cover file={cover} />}
+        <strong>{name.trim() || t('Aperçu de la médiathèque')}</strong>
+      </div>
+      {cover && <button type="button" className="secondary" disabled={pending} onClick={() => {
+        setCover(undefined);
+        setError('');
+      }}>{t('Retirer la couverture')}</button>}
+    </details>
+    <div className="controls">
+      <button type="submit" disabled={pending || !name.trim()}>{previous ? t('Enregistrer la médiathèque') : t('Créer la médiathèque')}</button>
+      <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t('Annuler')}</button>
+    </div>
+  </form>;
+}
+
+export function MediaLibraries({ libraries, playlists, selected, busy, onSelect, onSave, onDuplicate, onArchive, onDelete }: Props) {
+  const [form, setForm] = useState<{ previous?: MediaLibrary }>();
+  const active = libraries.filter(item => !item.archived);
+  const archives = libraries.filter(item => item.archived);
+  const archivedIds = new Set(archives.map(item => item.id));
+  const activePlaylistCount = playlists.filter(playlist => !archivedIds.has(playlistLibraryId(playlist))).length;
+  const current = active.find(item => item.id === selected);
+  const counts = new Map<string, number>();
+  for (const playlist of playlists) {
+    const id = playlistLibraryId(playlist);
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+
+  return (
+    <div className="media-libraries">
+      <div className="queue-heading">
+        <h3 id="media-libraries-title">{t('Médiathèques')} <InfoTip topic={t('Médiathèques')}>{t('Une médiathèque regroupe plusieurs playlists, comme un dossier. Tu peux la publier d’un seul coup.')}</InfoTip></h3>
+        <button type="button" className="secondary playlist-import" disabled={busy}
+          onClick={() => setForm({})}>{t('Nouvelle médiathèque')}</button>
+      </div>
+      <div className="library-filters" role="group" aria-labelledby="media-libraries-title">
+        <button type="button" className="secondary" aria-pressed={selected === 'all'}
+          disabled={busy} onClick={() => { setForm(undefined); onSelect('all'); }}>
+          <span>{t('Toutes les playlists')}</span><small>{t('{count, plural, one {# playlist} other {# playlists}}', { count: activePlaylistCount })}</small>
+        </button>
+        {active.map(item => {
+          const count = counts.get(item.id) ?? 0;
+          return <button key={item.id} type="button" className="secondary" aria-pressed={selected === item.id}
+            data-library-color={item.color} disabled={busy} onClick={() => { setForm(undefined); onSelect(item.id); }}>
+            {item.cover && <Cover file={item.cover} />}
+            <span>{item.name}</span><small>{t('{count, plural, one {# playlist} other {# playlists}}', { count: count })}</small>
+          </button>;
+        })}
+      </div>
+      {current && (current.description || current.credit) && !form && <div className="library-description">
+        {current.description && <p>{current.description}</p>}
+        {current.credit && <small>{current.credit}</small>}
+      </div>}
+      {current && current.id !== DEFAULT_LIBRARY && !form && <div className="controls">
+        <button type="button" className="secondary" disabled={busy}
+          onClick={() => setForm({ previous: current })}>{t('Personnaliser la médiathèque')}</button>
+        <button type="button" className="secondary" disabled={busy}
+          onClick={() => onDuplicate(current.id)}>{t('Dupliquer la médiathèque')}</button>
+        <button type="button" className="secondary" disabled={busy}
+          onClick={() => onArchive(current.id, true)}>{t('Archiver la médiathèque')}</button>
+        {!counts.get(current.id) && <button type="button" className="secondary" disabled={busy}
+          onClick={() => onDelete(current.id)}>{t('Supprimer la médiathèque vide')}</button>}
+      </div>}
+      {archives.length > 0 && <details className="library-archives">
+        <summary>{t('Médiathèques archivées (')}{archives.length})</summary>
+        <ul className="saved-playlists">
+          {archives.map(item => {
+            const count = counts.get(item.id) ?? 0;
+            return <li key={item.id}>
+              <span>{item.name} <small>· {t('{count, plural, one {# playlist} other {# playlists}}', { count: count })}</small></span>
+              <button type="button" className="secondary" disabled={busy}
+                aria-label={t('Restaurer la médiathèque {name}', { name: item.name })}
+                onClick={() => onArchive(item.id, false)}>{t('Restaurer')}</button>
+            </li>;
+          })}
+        </ul>
+      </details>}
+      {form && <LibraryForm key={form.previous?.id ?? 'new'} previous={form.previous} busy={busy}
+        onSave={onSave} onClose={() => setForm(undefined)} />}
+    </div>
+  );
+}

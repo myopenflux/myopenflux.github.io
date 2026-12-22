@@ -1,0 +1,56 @@
+import { useSyncExternalStore } from 'react';
+
+export type Theme = 'system' | 'light' | 'dark';
+type Settings = { theme: Theme; autoSkip: boolean; recordHistory: boolean; sourceThumbs: boolean; remoteBranding: boolean; thumbPromptDismissed: boolean };
+
+const key = 'myopenflux-settings';
+const defaults: Settings = { theme: 'system', autoSkip: false, recordHistory: true, sourceThumbs: false, remoteBranding: false, thumbPromptDismissed: false };
+const listeners = new Set<() => void>();
+
+function readSettings(): Settings {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return {
+      theme: value?.theme === 'light' || value?.theme === 'dark' ? value.theme : 'system',
+      autoSkip: value?.autoSkip === true,
+      recordHistory: value?.recordHistory !== false,
+      sourceThumbs: value?.sourceThumbs === true,
+      remoteBranding: value?.remoteBranding === true,
+      thumbPromptDismissed: value?.thumbPromptDismissed === true,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+let settings = readSettings();
+
+function apply(next: Settings) {
+  settings = next;
+  document.documentElement.dataset.theme = next.theme;
+  listeners.forEach(listener => listener());
+}
+
+apply(settings);
+window.addEventListener('storage', event => {
+  if (event.key === key || event.key === null) apply(readSettings());
+});
+
+export function getWorkspaceSettings() {
+  return settings;
+}
+
+export function changeWorkspaceSettings(patch: Partial<Settings>) {
+  const next = { ...settings, ...patch };
+  localStorage.setItem(key, JSON.stringify(next));
+  apply(next);
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export function useWorkspaceSettings() {
+  return useSyncExternalStore(subscribe, getWorkspaceSettings);
+}

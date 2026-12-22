@@ -1,0 +1,46 @@
+# MyOpenFlux — Politique de confidentialité (brouillon)
+
+> **Brouillon préparé par un assistant IA, non validé juridiquement.** À faire relire par un juriste avant publication. Les points signalés « à confirmer » ou « à préciser avec le juriste » restent à trancher.
+
+*Dernière mise à jour : 21 décembre 2026 (brouillon, avant publication)*
+
+## En deux phrases
+Vos playlists vous appartiennent. MyOpenFlux n'a pas de compte, pas de serveur applicatif et ne centralise ni vos médiathèques ni votre historique : tout est enregistré dans votre navigateur. Certaines connexions vers des services tiers (YouTube, Vimeo, etc.) ont lieu quand vous lisez leurs contenus, et MyOpenFlux n'en réalise aucun profilage publicitaire.
+
+## 1. Qui est responsable
+Éditeur et responsable du traitement pour le site officiel : Sébastien Rivière, à titre personnel. Contact : sebastienriviere.contact@gmail.com ou les « Issues » du dépôt officiel.
+
+## 2. Données enregistrées dans votre navigateur
+Ces données restent sur votre appareil (stockage du navigateur : IndexedDB et localStorage). MyOpenFlux ne les reçoit pas.
+- vos playlists, médiathèques, favoris, votes, « regarder plus tard » ;
+- votre historique de lecture (désactivable dans Paramètres) ;
+- les fichiers audio ou vidéo que vous choisissez de garder ;
+- vos réglages (thème, langue, vignettes, etc.) et un brouillon de votre file.
+
+**Effacement :** Paramètres, « Effacer toutes mes données » supprime tout ce qui précède, ainsi que le cache et le service worker de l'application. Vous pouvez aussi vider les données du site depuis votre navigateur.
+
+## 3. Connexions vers des services tiers
+Quand vous lisez un média, votre navigateur contacte directement le service concerné, qui peut voir votre adresse IP et, selon son fonctionnement, déposer ou lire ses propres cookies. Ces services appliquent leurs propres politiques :
+- **YouTube** (lecteur intégré via `youtube-nocookie.com`) ;
+- **Vimeo** (lecteur intégré, titre du média) ;
+- **TikTok** (lecteur intégré) ;
+- **Google Drive** (lecteur intégré pour un fichier partagé) ;
+- **liens directs et flux RSS** : l'hébergeur du fichier ou du flux que vous saisissez ;
+- **miniatures de YouTube et Vimeo** : *désactivées par défaut*. Si vous activez cette option dans Paramètres, les images sont chargées depuis `i.ytimg.com` et `i.vimeocdn.com`, qui voient alors votre adresse IP ;
+- **logo et image de fond d'une playlist ou d'une médiathèque partagée** : *désactivés par défaut*. Si vous les affichez (bouton sur la page partagée ou réglage dans Paramètres), les images sont chargées depuis le site de leur auteur, qui voit alors votre adresse IP ;
+- **web radios et flux audio** : l'hébergeur du flux que vous écoutez ;
+- **GitHub** : uniquement si vous publiez vous-même une playlist depuis votre propre compte.
+
+Le lecteur d’un service n’est chargé que lorsqu’un média de ce service est sélectionné dans le lecteur. MyOpenFlux n'ajoute aucun outil de mesure d'audience ni de publicité.
+
+## 4. Hébergement du site
+Le site officiel est hébergé par GitHub Pages (GitHub, Inc.). Cet hébergeur peut enregistrer des journaux techniques (adresse IP, date, page demandée) selon sa propre politique : https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
+
+## 5. Vos droits
+Comme MyOpenFlux ne détient pas vos données, vous les consultez, exportez (fichier de sauvegarde) et supprimez vous-même depuis l'application. Pour toute question sur le site officiel : sebastienriviere.contact@gmail.com. Vous pouvez saisir la CNIL (www.cnil.fr) en cas de difficulté.
+
+## 6. Mineurs
+MyOpenFlux ne s'adresse pas spécifiquement aux enfants et ne collecte aucune donnée personnelle les concernant.
+
+## 7. Modifications
+Cette politique peut évoluer ; la version en vigueur est celle du dépôt officiel.

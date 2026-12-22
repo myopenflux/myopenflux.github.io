@@ -1,0 +1,1178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MyOpenFlux document format 1.0",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/mediaDocument"
+    },
+    {
+      "$ref": "#/$defs/playlistDocument"
+    },
+    {
+      "$ref": "#/$defs/libraryDocument"
+    },
+    {
+      "$ref": "#/$defs/bundleDocument"
+    },
+    {
+      "$ref": "#/$defs/backupDocument"
+    },
+    {
+      "$ref": "#/$defs/themeDocument"
+    },
+    {
+      "$ref": "#/$defs/embedDocument"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[^\\s]+$",
+      "maxLength": 4096
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "maxItems": 100
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mode": {
+          "enum": [
+            "dark",
+            "light",
+            "system"
+          ]
+        },
+        "colors": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "surface": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "border": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accentInk": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "headingFont": {
+          "enum": [
+            "space-grotesk",
+            "inter",
+            "system",
+            "serif",
+            "monospace"
+          ]
+        },
+        "bodyFont": {
+          "enum": [
+            "space-grotesk",
+            "inter",
+            "system",
+            "serif",
+            "monospace"
+          ]
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "layout": {
+          "enum": [
+            "compact",
+            "console",
+            "gallery"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "externalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "provider",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "localSource": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "const": "local"
+        },
+        "fileRef": {
+          "$ref": "#/$defs/id"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "provider",
+        "fileRef",
+        "displayName"
+      ],
+      "additionalProperties": false
+    },
+    "media": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "audio",
+            "video",
+            "live",
+            "link",
+            "unknown"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 35
+        },
+        "durationSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 31536000
+        },
+        "coverUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "originalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "publishedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "privateMedia": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "audio",
+            "video",
+            "live",
+            "link",
+            "unknown"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 35
+        },
+        "durationSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 31536000
+        },
+        "coverUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "originalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "publishedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "source": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/source"
+            },
+            {
+              "$ref": "#/$defs/localSource"
+            }
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "archivedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "visibility": {
+          "enum": [
+            "private",
+            "shareable"
+          ]
+        },
+        "notesPrivate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "source",
+        "visibility",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "mediaId": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "mediaId"
+      ],
+      "additionalProperties": false
+    },
+    "playlist": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "coverUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "branding": {
+          "$ref": "#/$defs/branding"
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "type": {
+          "enum": [
+            "audio",
+            "video",
+            "live",
+            "link",
+            "unknown"
+          ]
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "watchLater": {
+          "type": "boolean"
+        },
+        "seen": {
+          "type": "boolean"
+        },
+        "vote": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "privatePlaylist": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "coverUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "branding": {
+          "$ref": "#/$defs/branding"
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          },
+          "maxItems": 100000
+        },
+        "mode": {
+          "enum": [
+            "manual",
+            "smart"
+          ]
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        },
+        "visibility": {
+          "enum": [
+            "private",
+            "shareable"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "archivedAt": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "items",
+        "mode",
+        "visibility",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "libraryMeta": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "coverUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "branding": {
+          "$ref": "#/$defs/branding"
+        },
+        "theme": {
+          "$ref": "#/$defs/theme"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 35
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "library": {
+      "type": "object",
+      "properties": {
+        "library": {
+          "$ref": "#/$defs/libraryMeta"
+        },
+        "playlists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/playlist"
+          },
+          "maxItems": 100000
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/media"
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "library",
+        "playlists",
+        "media"
+      ],
+      "additionalProperties": false
+    },
+    "privateLibrary": {
+      "type": "object",
+      "properties": {
+        "library": {
+          "$ref": "#/$defs/libraryMeta"
+        },
+        "visibility": {
+          "enum": [
+            "private",
+            "shareable"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "mediaIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 100000
+        },
+        "playlists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/privatePlaylist"
+          },
+          "maxItems": 100000
+        },
+        "archivedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "notesPrivate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000
+        }
+      },
+      "required": [
+        "library",
+        "visibility",
+        "revision",
+        "mediaIds",
+        "playlists"
+      ],
+      "additionalProperties": false
+    },
+    "interaction": {
+      "type": "object",
+      "properties": {
+        "mediaKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "watchLater": {
+          "type": "boolean"
+        },
+        "vote": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        },
+        "seen": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "progressSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 31536000
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "required": [
+        "mediaKey",
+        "favorite",
+        "watchLater",
+        "vote",
+        "seen",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "mediaKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "startedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "endedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "positionSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 31536000
+        },
+        "outcome": {
+          "enum": [
+            "started",
+            "paused",
+            "completed",
+            "error"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "mediaKey",
+        "startedAt",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "follow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "remoteLibraryId": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "remoteLibraryId"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "autoSkip": {
+          "type": "boolean"
+        },
+        "autoplay": {
+          "type": "boolean"
+        },
+        "externalLoad": {
+          "enum": [
+            "on-click",
+            "on-open"
+          ]
+        },
+        "themeMode": {
+          "enum": [
+            "dark",
+            "light",
+            "system"
+          ]
+        },
+        "backupMode": {
+          "enum": [
+            "manual",
+            "automatic"
+          ]
+        },
+        "historyRetentionDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "embed": {
+      "type": "object",
+      "properties": {
+        "catalogUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "libraryId": {
+          "$ref": "#/$defs/id"
+        },
+        "playlistId": {
+          "$ref": "#/$defs/id"
+        },
+        "mediaId": {
+          "$ref": "#/$defs/id"
+        },
+        "format": {
+          "enum": [
+            "compact",
+            "console",
+            "gallery"
+          ]
+        },
+        "theme": {
+          "$ref": "#/$defs/theme"
+        },
+        "controls": {
+          "type": "object",
+          "properties": {
+            "play": {
+              "type": "boolean"
+            },
+            "seek": {
+              "type": "boolean"
+            },
+            "volume": {
+              "type": "boolean"
+            },
+            "next": {
+              "type": "boolean"
+            },
+            "previous": {
+              "type": "boolean"
+            },
+            "fullscreen": {
+              "type": "boolean"
+            },
+            "share": {
+              "type": "boolean"
+            },
+            "follow": {
+              "type": "boolean"
+            },
+            "playlist": {
+              "type": "boolean"
+            },
+            "attribution": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 3840
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 180,
+          "maximum": 2160
+        },
+        "responsive": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "catalogUrl",
+        "format"
+      ],
+      "additionalProperties": false
+    },
+    "mediaDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "media"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "media": {
+          "$ref": "#/$defs/media"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "id",
+        "revision",
+        "updatedAt",
+        "media"
+      ],
+      "additionalProperties": false
+    },
+    "playlistDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "playlist"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "playlist": {
+          "$ref": "#/$defs/playlist"
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/media"
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "id",
+        "revision",
+        "updatedAt",
+        "playlist",
+        "media"
+      ],
+      "additionalProperties": false
+    },
+    "libraryDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "library"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "library": {
+          "$ref": "#/$defs/libraryMeta"
+        },
+        "playlists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/playlist"
+          },
+          "maxItems": 100000
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/media"
+          },
+          "maxItems": 100000
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "id",
+        "revision",
+        "updatedAt",
+        "library",
+        "playlists",
+        "media"
+      ],
+      "additionalProperties": false
+    },
+    "bundleDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "bundle"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "libraries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/library"
+          },
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "id",
+        "revision",
+        "updatedAt",
+        "libraries"
+      ],
+      "additionalProperties": false
+    },
+    "backupDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "personal-backup"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "libraries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/privateLibrary"
+          },
+          "maxItems": 10000
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/privateMedia"
+          },
+          "maxItems": 100000
+        },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interaction"
+          },
+          "maxItems": 100000
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/history"
+          },
+          "maxItems": 100000
+        },
+        "followed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/follow"
+          },
+          "maxItems": 10000
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/theme"
+          },
+          "maxItems": 10000
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "id",
+        "revision",
+        "updatedAt",
+        "libraries",
+        "media",
+        "interactions",
+        "history",
+        "followed",
+        "themes",
+        "settings"
+      ],
+      "additionalProperties": false
+    },
+    "themeDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "theme"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "theme": {
+          "$ref": "#/$defs/theme"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "id",
+        "revision",
+        "updatedAt",
+        "theme"
+      ],
+      "additionalProperties": false
+    },
+    "embedDocument": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0"
+        },
+        "kind": {
+          "const": "embed-config"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "embed": {
+          "$ref": "#/$defs/embed"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "kind",
+        "id",
+        "revision",
+        "updatedAt",
+        "embed"
+      ],
+      "additionalProperties": false
+    },
+    "branding": {
+      "type": "object",
+      "properties": {
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "logoUrl": {
+          "$ref": "#/$defs/url"
+        },
+        "backgroundUrl": {
+          "$ref": "#/$defs/url"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
