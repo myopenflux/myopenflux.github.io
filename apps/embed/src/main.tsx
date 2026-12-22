@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPlayer } from '../../../packages/player/src/controller';
-import { decodeSnapshot, readEmbedOptions, type EmbedRoute } from '../../../packages/sharing/src/embed-link';
+import { decodeCompressedSnapshot, decodeSnapshot, readEmbedOptions, type EmbedRoute } from '../../../packages/sharing/src/embed-link';
 import { PlaybackPanel } from '../../web/src/PlaybackPanel';
 import '../../../packages/design/design/tokens.css';
 import '../../web/src/style.css';
@@ -23,14 +23,14 @@ function Embed({ options }: { options: EmbedRoute }) {
     document.documentElement.dataset.theme = options.theme;
   }, [options.theme]);
 
-  const { snapshot, source, autoNext } = options;
+  const { snapshot, compressed, source, autoNext } = options;
 
   useEffect(() => {
     if (!source && !snapshot) return;
     const controller = new AbortController();
     setError('');
     const playlistRequest = snapshot
-      ? import('../../../packages/sharing/src/mof').then(({ readMof }) => readMof(decodeSnapshot(snapshot), true))
+      ? import('../../../packages/sharing/src/mof').then(async ({ readMof }) => readMof(compressed ? await decodeCompressedSnapshot(snapshot) : decodeSnapshot(snapshot), true))
       : import('../../../packages/sharing/src/public-reader').then(({ fetchPublicPlaylist }) => fetchPublicPlaylist(source, controller.signal));
     void playlistRequest.then(playlist => {
       if (controller.signal.aborted) return;
@@ -41,7 +41,7 @@ function Embed({ options }: { options: EmbedRoute }) {
       if (!controller.signal.aborted) setError(issue instanceof Error ? t(issue.message) : t('La playlist est indisponible.'));
     });
     return () => controller.abort();
-  }, [attempt, autoNext, source, snapshot, player]);
+  }, [attempt, autoNext, compressed, source, snapshot, player]);
 
   useEffect(() => () => { player.dispatch({ type: 'stop' }); }, [player]);
 

@@ -26,20 +26,33 @@ export function makeEmbedLink(source: string, options: EmbedOptions, page: strin
 }
 
 const maxSnapshotLength = 256 * 1024;
-const maxShareLinkLength = 2000;
+// Long enough for a few dozen media once compressed, short enough for messaging apps and QR codes.
+const maxShareLinkLength = 8000;
 
-export function makeInstantPlaylistLink(bytes: ArrayBuffer, page: string) {
-  if (bytes.byteLength > maxShareLinkLength * 3 / 4) return '';
-  const link = makeSnapshotLink(bytes, page);
-  return link.length <= maxShareLinkLength ? link : '';
+function toBase64Url(bytes: Uint8Array) {
+  const text = Array.from(bytes, byte => String.fromCharCode(byte)).join('');
+  return btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+async function transform(bytes: ArrayBuffer, stream: CompressionStream | DecompressionStream) {
+  const output = new Blob([bytes]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(output).arrayBuffer());
+}
+
+/** Instant link: the playlist itself, compressed, in the address. Empty when it does not fit. */
+export async function makeInstantPlaylistLink(bytes: ArrayBuffer, page: string) {
+  const url = new URL('./embed/', page);
+  if (url.protocol !== 'https:' || typeof CompressionStream === 'undefined') return '';
+  const compressed = await transform(bytes, new CompressionStream('deflate-raw'));
+  if (compressed.byteLength > maxShareLinkLength * 3 / 4) return '';
+  url.hash = '/open?' + new URLSearchParams({ zsnapshot: toBase64Url(compressed) });
+  return url.href.length <= maxShareLinkLength ? url.href : '';
 }
 
 export function makeSnapshotLink(bytes: ArrayBuffer, page: string) {
   const url = new URL('./embed/', page);
   if (url.protocol !== 'https:' || bytes.byteLength > maxSnapshotLength * 3 / 4) return '';
-  const text = Array.from(new Uint8Array(bytes), byte => String.fromCharCode(byte)).join('');
-  const snapshot = btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-  url.hash = '/open?' + new URLSearchParams({ snapshot });
+  url.hash = '/open?' + new URLSearchParams({ snapshot: toBase64Url(new Uint8Array(bytes)) });
   return url.href;
 }
 
@@ -51,7 +64,14 @@ export function decodeSnapshot(value: string) {
   return Uint8Array.from(bytes, character => character.charCodeAt(0)).buffer;
 }
 
-export type EmbedRoute = EmbedOptions & { source: string; snapshot: string };
+export async function decodeCompressedSnapshot(value: string) {
+  const compressed = decodeSnapshot(value);
+  const bytes = await transform(compressed, new DecompressionStream('deflate-raw')).catch(() => null);
+  if (!bytes || bytes.byteLength > maxSnapshotLength) throw new Error('La copie de cette playlist est invalide.');
+  return bytes.buffer as ArrayBuffer;
+}
+
+export type EmbedRoute = EmbedOptions & { source: string; snapshot: string; compressed: boolean };
 
 export function readEmbedOptions(hash: string): EmbedRoute {
   const params = new URLSearchParams(hash.startsWith('#/open?') ? hash.slice(7) : '');
@@ -60,7 +80,8 @@ export function readEmbedOptions(hash: string): EmbedRoute {
   const theme = params.get('theme');
   return {
     source: params.get('src') ?? '',
-    snapshot: params.get('snapshot') ?? '',
+    snapshot: params.get('zsnapshot') ?? params.get('snapshot') ?? '',
+    compressed: params.has('zsnapshot'),
     format,
     theme: theme === 'light' || theme === 'system' ? theme : 'dark',
     showList: params.has('list') ? params.get('list') !== '0' : format !== 'compact',

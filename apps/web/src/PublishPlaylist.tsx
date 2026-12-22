@@ -95,7 +95,7 @@ export function PublishPlaylist({ publication, onClose }: { publication: Publica
     setCreatingInstantLink(true);
     try {
       const { makeInstantPlaylistLink } = await import('../../../packages/sharing/src/embed-link');
-      const instant = makeInstantPlaylistLink(await publication.blob.arrayBuffer(), location.href);
+      const instant = await makeInstantPlaylistLink(await publication.blob.arrayBuffer(), location.href);
       setInstantLink(instant);
       if (!instant) setInstantMessage(t('La playlist est trop longue pour un lien instantané. Télécharge le fichier HTML ou crée un lien actualisable.'));
     } catch {

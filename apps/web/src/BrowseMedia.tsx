@@ -219,7 +219,7 @@ export function ShareHub({ initialId }: { initialId?: string }) {
         setLinkMessage(t('Rien à partager : cette playlist ne contient que des fichiers de ton appareil.'));
         return;
       }
-      const link = draft.blob ? makeInstantPlaylistLink(await draft.blob.arrayBuffer(), location.href) : '';
+      const link = draft.blob ? await makeInstantPlaylistLink(await draft.blob.arrayBuffer(), location.href) : '';
       if (!link) {
         setLinkMessage(t('La playlist est trop longue pour un lien instantané. Télécharge le fichier HTML ou crée un lien actualisable.'));
         return;

@@ -820,8 +820,8 @@ test('partage une copie par lien instantané et par export HTML autonome', async
   await page.getByRole('button', { name: 'Publier la playlist Voyage public' }).click();
   await page.getByRole('button', { name: 'Créer un lien instantané' }).click();
   const instant = await page.getByRole('link', { name: 'Ouvrir la copie' }).getAttribute('href');
-  expect(instant).toMatch(/^https:\/\/mof\.example\.test\/embed\/#\/open\?snapshot=/);
-  expect(instant!.length).toBeLessThanOrEqual(2000);
+  expect(instant).toMatch(/^https:\/\/mof\.example\.test\/embed\/#\/open\?zsnapshot=/);
+  expect(instant!.length).toBeLessThanOrEqual(8000);
   const ready = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Télécharger la playlist HTML' }).click();
   const download = await ready;
@@ -867,7 +867,9 @@ test('partage une copie par lien instantané et par export HTML autonome', async
     await recipient.close();
   }
 
-  await add(page, 'https://media.example.test/large.wav?version=' + 'a'.repeat(1600), 'Autre audio');
+  // Hard-to-compress links, each under the 4096-character limit for one media, together too long for a link.
+  const noise = (seed: number) => Array.from({ length: 600 }, (_, index) => (((index + seed) * 2654435761) >>> 0).toString(36)).join('').slice(0, 3900);
+  for (const seed of [1, 7000, 14000]) await add(page, `https://media.example.test/large-${seed}.wav?version=` + noise(seed), `Autre audio ${seed}`);
   await page.getByLabel('Nom de la playlist').fill('Voyage plus long');
   await page.getByRole('button', { name: 'Mettre à jour la playlist', exact: true }).click();
   await page.getByRole('button', { name: 'Publier la playlist Voyage plus long' }).click();
