@@ -2,7 +2,7 @@
 
 > **Brouillon préparé par un assistant IA, non validé juridiquement.** À faire relire par un juriste avant publication. Les points signalés « à confirmer » ou « à préciser avec le juriste » restent à trancher.
 
-*Dernière mise à jour : 21 décembre 2026 (brouillon, avant publication)*
+*Dernière mise à jour : 22 décembre 2026 (brouillon, avant publication)*
 
 ## En deux phrases
 Vos playlists vous appartiennent. MyOpenFlux n'a pas de compte, pas de serveur applicatif et ne centralise ni vos médiathèques ni votre historique : tout est enregistré dans votre navigateur. Certaines connexions vers des services tiers (YouTube, Vimeo, etc.) ont lieu quand vous lisez leurs contenus, et MyOpenFlux n'en réalise aucun profilage publicitaire.
@@ -32,18 +32,27 @@ Quand vous lisez un média, votre navigateur contacte directement le service con
 - **logo et image de fond d'une playlist ou d'une médiathèque partagée** : *désactivés par défaut*. Si vous les affichez (bouton sur la page partagée ou réglage dans Paramètres), les images sont chargées depuis le site de leur auteur, qui voit alors votre adresse IP ;
 - **aperçu de votre propre logo ou image de fond** : quand vous saisissez l'adresse d'une image pour personnaliser un partage, elle est chargée depuis son site pour vous montrer le résultat ;
 - **web radios et flux audio** : l'hébergeur du flux que vous écoutez ;
+- **is.gd (liens courts)** : seulement si vous cliquez sur « Copier le lien » ou si vous ouvrez un lien court MyOpenFlux. Voir la section 4 ;
 - **GitHub** : uniquement si vous publiez vous-même une playlist depuis votre propre compte.
 
 Le lecteur d’un service n’est chargé que lorsqu’un média de ce service est sélectionné dans le lecteur. MyOpenFlux n'ajoute aucun outil de mesure d'audience ni de publicité.
 
-## 4. Hébergement du site
+## 4. Partage par lien
+Un lien de partage contient une copie de la playlist ou de la médiathèque : titres, adresses des médias, couleurs, adresses du logo et du fond, et, pour une médiathèque, sa description et son crédit. Toute personne qui reçoit le lien peut lire et copier ce contenu. Vos fichiers, votre image de couverture, vos descriptions privées et mots-clés de médias, vos favoris et votre historique n'y figurent pas.
+
+- **Lien complet** : tout le contenu est dans l'adresse, après le signe « # ». Votre navigateur ne transmet cette partie à aucun serveur.
+- **Lien court** : le contenu est chiffré dans votre navigateur, puis confié à **is.gd**, un raccourcisseur d'adresses indépendant, hébergé au Royaume-Uni. La clé reste dans le lien que vous envoyez et n'est pas transmise à is.gd, qui ne peut donc pas lire le contenu. is.gd voit l'adresse IP de la personne qui crée le lien et de celles qui l'ouvrent, et peut conserver des statistiques. Un lien court ne peut être ni modifié ni supprimé. Politique d'is.gd : https://is.gd/privacy.php.
+
+Pour ne pas utiliser is.gd, choisissez « Lien complet, sans is.gd ». Si is.gd ne répond pas, l'application copie d'elle-même un lien qui s'en passe.
+
+## 5. Hébergement du site
 Le site officiel est hébergé par GitHub Pages (GitHub, Inc.). Cet hébergeur peut enregistrer des journaux techniques (adresse IP, date, page demandée) selon sa propre politique : https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
 
-## 5. Vos droits
-Comme MyOpenFlux ne détient pas vos données, vous les consultez, exportez (fichier de sauvegarde) et supprimez vous-même depuis l'application. Pour toute question sur le site officiel : sebastienriviere.contact@gmail.com. Vous pouvez saisir la CNIL (www.cnil.fr) en cas de difficulté.
+## 6. Vos droits
+Comme MyOpenFlux ne détient pas vos données, vous les consultez, exportez (fichier de sauvegarde) et supprimez vous-même depuis l'application. Cela ne supprime pas les liens déjà envoyés, ni les copies chiffrées confiées à is.gd. Pour toute question sur le site officiel : sebastienriviere.contact@gmail.com. Vous pouvez saisir la CNIL (www.cnil.fr) en cas de difficulté.
 
-## 6. Mineurs
+## 7. Mineurs
 MyOpenFlux ne s'adresse pas spécifiquement aux enfants et ne collecte aucune donnée personnelle les concernant.
 
-## 7. Modifications
+## 8. Modifications
 Cette politique peut évoluer ; la version en vigueur est celle du dépôt officiel.

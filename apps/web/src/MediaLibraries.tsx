@@ -1,5 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { coverTypes, type Branding, type LibraryColor } from '../../../packages/storage/src/library-identity';
+import { coverTypes, maxCredit, maxDescription, type Branding, type LibraryColor } from '../../../packages/storage/src/library-identity';
 import { ColorChoices } from './Choices';
 import { Icon } from './Icon';
 import { BrandingFields } from './BrandingFields';
@@ -79,13 +79,15 @@ function LibraryForm({ previous, busy, onSave, onClose }: {
     <details className="library-identity" open={Boolean(previous)}>
       <summary><Icon name="sparkles" />{t('Apparence et description')}</summary>
       <label>{t('Description de la médiathèque')}
-        <textarea name="description" rows={3} maxLength={400} defaultValue={previous?.description} readOnly={busy} />
+        <textarea name="description" rows={3} maxLength={maxDescription} defaultValue={previous?.description} readOnly={busy}
+          aria-describedby="library-about-hint" />
       </label>
-      <label>{t('Crédit ou signature')}<input name="credit" maxLength={120} defaultValue={previous?.credit} readOnly={busy} /></label>
+      <label>{t('Crédit ou signature')}<input name="credit" maxLength={maxCredit} defaultValue={previous?.credit} readOnly={busy} /></label>
+      <p id="library-about-hint" className="hint">{t('Visibles par toute personne à qui tu partages cette médiathèque.')}</p>
       <ColorChoices legend={t('Couleur de la médiathèque')} value={color} disabled={busy} onChange={value => { if (value) setColor(value); }} />
       <label>{t('Image de couverture')}<input type="file" accept={coverTypes.join(',')} disabled={pending}
         aria-describedby="library-cover-hint" onChange={event => void pickCover(event)} /></label>
-      <p id="library-cover-hint">{t('JPEG, PNG ou WebP, 8 Mo maximum. L’image est stockée dans ce navigateur.')}</p>
+      <p id="library-cover-hint">{t('JPEG, PNG ou WebP, 8 Mo maximum. L’image reste dans ce navigateur : la page partagée affiche une couverture à tes couleurs, avec ton logo.')}</p>
       {preparing && <p aria-live="polite">{t('Préparation de l’image…')}</p>}
       {error && <p role="alert">{error}</p>}
       <BrandingFields value={branding} name={name} idPrefix="library" disabled={busy} onChange={setBranding} />

@@ -125,6 +125,10 @@ La file en cours, ses titres, son ordre, le nom de la playlist et l’option d�
 
 Dans « Mes playlists », crée une médiathèque pour filtrer et classer tes playlists. Les playlists existantes non classées apparaissent dans Général. Une nouvelle playlist ou un import va dans la médiathèque sélectionnée. Depuis Toutes les playlists, la destination par défaut est Général.
 
+La page partagée d’une médiathèque affiche sa description, son crédit et des couvertures recomposées à partir de tes couleurs, de ton logo et des noms. Ton image de couverture et les fiches de tes médias (description privée, mots-clés) restent dans ton navigateur : seule une sauvegarde les transporte.
+
+« Copier le lien » crée un lien court : le contenu est chiffré dans ton navigateur, puis confié à is.gd, qui ne peut pas le lire. Dans un e-mail ou un document, le lien s’affiche sous le nom de la playlist ou de la médiathèque. Si is.gd ne répond pas, un lien plus long est copié à la place, avec les titres raccourcis s’il le faut. « Lien complet, sans is.gd » ne dépend d’aucun service. En développement (adresse locale), seul le lien complet est disponible.
+
 Pour déplacer une playlist, change sa médiathèque dans sa ligne. Cette opération ne modifie ni son contenu ni sa version publique. Tu peux renommer tes médiathèques et supprimer celles qui sont vides. Les playlists suivies restent dans leur propre section.
 
 ## Intégrer le lecteur à un site

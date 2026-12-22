@@ -850,7 +850,7 @@ test('partage une copie par lien instantané et par export HTML autonome', async
   await page.getByRole('button', { name: 'Publier la playlist Voyage public' }).click();
   await page.getByRole('button', { name: 'Créer un lien instantané' }).click();
   const instant = await page.getByRole('link', { name: 'Ouvrir la copie' }).getAttribute('href');
-  expect(instant).toMatch(/^https:\/\/mof\.example\.test\/embed\/#\/open\?zsnapshot=/);
+  expect(instant).toMatch(/^https:\/\/mof\.example\.test\/embed\/#\/open\?copie=\./);
   expect(instant!.length).toBeLessThanOrEqual(8000);
   const ready = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Télécharger la playlist HTML' }).click();
@@ -2894,6 +2894,160 @@ test('partage une médiathèque par un seul lien, avec les playlists choisies', 
   await visitor.goto(link.slice(0, -40));
   await visitor.reload();
   await expect(visitor.getByRole('alert')).toContainText('incomplet');
+  await context.close();
+});
+
+// Faux is.gd partagé par l'auteur et le visiteur ; `down` simule une panne.
+function shortLinkService() {
+  const service = {
+    down: false, stored: new Map<string, string>(), calls: 0,
+    attach: (page: Page) => page.route('https://is.gd/**', route => {
+      service.calls++;
+      if (service.down) return route.abort();
+      const url = new URL(route.request().url());
+      const headers = { 'access-control-allow-origin': '*' };
+      if (url.pathname === '/forward.php') return route.fulfill({ headers, json: { url: service.stored.get(url.searchParams.get('shorturl')!) } });
+      const code = 'abc' + service.stored.size;
+      service.stored.set(code, url.searchParams.get('url')!);
+      return route.fulfill({ headers, json: { shorturl: 'https://is.gd/' + code } });
+    }),
+  };
+  return service;
+}
+
+test('lien court chiffré par is.gd, puis relève sans is.gd s’il tombe en panne', async ({ browser, page, baseURL }) => {
+  const service = shortLinkService();
+  await setup(page);
+  await serveBuild(page, baseURL);
+  await service.attach(page);
+  await page.goto(htmlExportHost + '/#/');
+  await page.getByRole('button', { name: 'Nouvelle médiathèque' }).click();
+  await page.getByLabel('Nom de la médiathèque').fill('Studio Marée');
+  await page.getByRole('button', { name: 'Créer la médiathèque' }).click();
+  await expect(page.getByText('Médiathèque créée.')).toBeVisible();
+  await add(page, 'https://media.example.test/maree.wav', 'Piste marée');
+  await savePlaylistAs(page, 'Marée haute');
+  await page.goto(htmlExportHost + '/#/partager');
+
+  const context = await browser.newContext({ locale: 'fr-FR', serviceWorkers: 'block' });
+  const visitor = await context.newPage();
+  await setup(visitor);
+  await serveBuild(visitor, baseURL);
+  await service.attach(visitor);
+
+  const sheet = page.getByRole('dialog');
+  const copy = sheet.getByRole('button', { name: 'Copier le lien' });
+  await page.getByRole('button', { name: 'Partager la médiathèque Studio Marée' }).click();
+  await sheet.getByRole('button', { name: 'À quoi ça sert : Lien court' }).click();
+  await expect(sheet.getByRole('note')).toContainText('chiffré');
+  await page.keyboard.press('Escape');
+  if (!await sheet.isVisible()) await page.getByRole('button', { name: 'Partager la médiathèque Studio Marée' }).click();
+  expect(service.calls).toBe(0); // rien ne part avant le clic
+  await copy.click();
+  const field = sheet.getByLabel('Lien de la médiathèque');
+  await expect(field).toHaveValue(/^https:\/\/mof\.example\.test\/#\/l\/abc0\.[\w-]{22}$/);
+  const short = await field.inputValue();
+  expect([...service.stored.values()].join()).not.toContain(short.split('.').at(-1)!);
+  await copy.click();
+  expect(service.stored.size).toBe(1); // le même lien est repris
+  await visitor.goto(short);
+  await expect(visitor.getByRole('heading', { name: 'Studio Marée' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Lien complet, sans is.gd' }).click();
+  await expect(field).toHaveValue(/mediatheque\?copie=\./);
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
+
+  await page.getByRole('button', { name: 'Partager la playlist Marée haute' }).click();
+  await copy.click();
+  const playlistField = sheet.getByLabel('Lien de la playlist');
+  await expect(playlistField).toHaveValue(/\/embed\/#\/l\/abc1\./);
+  await visitor.goto(await playlistField.inputValue());
+  await expect(visitor.getByRole('heading', { name: 'Marée haute' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
+
+  service.down = true;
+  await page.getByRole('button', { name: 'Partager la playlist Marée haute' }).click();
+  await copy.click();
+  await expect(playlistField).toHaveValue(/\/embed\/#\/open\?copie=\./);
+  await expect(sheet.getByRole('status')).toContainText(/is\.gd ne répond pas|Copie impossible/);
+  await visitor.goto(await playlistField.inputValue());
+  await expect(visitor.getByRole('heading', { name: 'Marée haute' })).toBeVisible();
+  await visitor.goto('about:blank');
+  await visitor.goto(short);
+  await expect(visitor.getByRole('alert')).toContainText('is.gd ne répond pas');
+  service.down = false;
+  await visitor.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(visitor.getByRole('heading', { name: 'Studio Marée' })).toBeVisible();
+  await context.close();
+});
+
+test('le lien copié porte le nom de la médiathèque, avec l’adresse seule en texte simple', async ({ browserName, context, page }) => {
+  test.skip(browserName !== 'chromium', 'lecture du presse-papiers réservée à Chromium');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await setup(page);
+  await page.getByRole('button', { name: 'Nouvelle médiathèque' }).click();
+  await page.getByLabel('Nom de la médiathèque').fill('Sons & <b>images</b>');
+  await page.getByRole('button', { name: 'Créer la médiathèque' }).click();
+  await expect(page.getByText('Médiathèque créée.')).toBeVisible();
+  await add(page, 'https://media.example.test/maree.wav', 'Piste marée');
+  await savePlaylistAs(page, 'Marée haute');
+  await page.goto('/#/partager');
+  await page.getByRole('button', { name: /^Partager la médiathèque Sons/ }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Copier le lien' }).click();
+  await expect(sheet.getByText('Lien copié.')).toBeVisible();
+  const link = await sheet.getByLabel('Lien de la médiathèque').inputValue();
+  const copied = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const html = new DOMParser().parseFromString(await (await item.getType('text/html')).text(), 'text/html').querySelector('a');
+    return { text: await (await item.getType('text/plain')).text(), href: html?.getAttribute('href'), name: html?.textContent };
+  });
+  expect(copied).toEqual({ text: link, href: link, name: 'Sons & <b>images</b>' });
+});
+
+test('la page partagée montre la description, le crédit et des couvertures recomposées, et la copie les garde', async ({ browser, page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: 'Nouvelle médiathèque' }).click();
+  await page.getByLabel('Nom de la médiathèque').fill('Studio Marée');
+  await page.getByText('Apparence et description').click();
+  const form = page.locator('.library-form');
+  await form.getByLabel('Description de la médiathèque').fill('Sélection de l’équipe.\nÀ garder en interne.');
+  await form.getByLabel('Crédit ou signature').fill('Préparé par le studio');
+  await form.getByRole('button', { name: 'Volcan', exact: true }).click();
+  await form.getByLabel('Adresse du logo').fill('https://brand.example.test/logo.png');
+  await page.getByRole('button', { name: 'Créer la médiathèque' }).click();
+  await expect(page.getByText('Médiathèque créée.')).toBeVisible();
+  await add(page, 'https://media.example.test/maree.wav', 'Piste marée');
+  await savePlaylistAs(page, 'Marée haute');
+  await page.goto('/#/partager');
+  await page.getByRole('button', { name: 'Partager la médiathèque Studio Marée' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Partager « Studio Marée »' });
+  await expect(sheet.getByText('Sa description et son crédit y sont visibles.')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Copier le lien' }).click();
+  const link = await sheet.getByLabel('Lien de la médiathèque').inputValue();
+  const ready = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Télécharger la page web' }).click();
+  expect(await readFile(await (await ready).path(), 'utf8')).toContain('À garder en interne.');
+
+  const context = await browser.newContext({ locale: 'fr-FR' });
+  const visitor = await context.newPage();
+  await setup(visitor);
+  const logos: string[] = [];
+  await visitor.route('https://brand.example.test/**', route => {
+    logos.push(route.request().url());
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' });
+  });
+  await visitor.goto(link);
+  await expect(visitor.getByText('À garder en interne.')).toBeVisible();
+  await expect(visitor.getByText('Préparé par le studio')).toBeVisible();
+  await expect(visitor.locator('.shared-hero .shared-cover')).toHaveText('SM');
+  const card = visitor.getByRole('button', { name: 'Marée haute 1 média', exact: true });
+  await expect(card.locator('.shared-cover')).toBeVisible();
+  expect(logos).toEqual([]); // rien n'est chargé chez l'auteur avant l'accord du visiteur
+  await visitor.getByRole('button', { name: 'Afficher le logo et le fond' }).click();
+  await expect(card.locator('.shared-cover img')).toHaveAttribute('src', 'https://brand.example.test/logo.png');
+  await visitor.getByRole('button', { name: 'Copier dans ma bibliothèque' }).click();
+  await visitor.getByRole('link', { name: /Ouvrir « Studio Marée/ }).click();
+  await expect(visitor.getByText('À garder en interne.')).toBeVisible();
   await context.close();
 });
 

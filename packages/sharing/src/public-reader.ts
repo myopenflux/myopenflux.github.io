@@ -57,9 +57,9 @@ function mediaContent(entries: Media[]) {
 
 function describePublication(bytes: ArrayBuffer, isLibrary: boolean) {
   if (isLibrary) {
-    const { id, revision, name, playlists } = readPublicLibrary(bytes);
+    const { id, revision, name, description, credit, playlists } = readPublicLibrary(bytes);
     const content = playlists.map(playlist => [playlist.id, playlist.name, mediaContent(playlist.entries)]);
-    return { id, revision, name, content: JSON.stringify(content) };
+    return { id, revision, name, content: JSON.stringify([description, credit, content]) };
   }
   const { id, revision, name, entries } = readMof(bytes, true);
   return { id, revision, name, content: JSON.stringify(mediaContent(entries)) };

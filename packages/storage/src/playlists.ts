@@ -1,6 +1,6 @@
 import { Dexie, type EntityTable } from 'dexie';
 import type { SelectionCriteria, SmartPlaylist } from './media-selection';
-import { isLibraryColor, normalizeBranding, validateLibraryCover, type Branding, type LibraryColor, type LibraryIdentity } from './library-identity';
+import { maxCredit, maxDescription, isLibraryColor, normalizeBranding, validateLibraryCover, type Branding, type LibraryColor, type LibraryIdentity } from './library-identity';
 import { mediaBookmarkKey, type Media } from '../../player/src/media';
 import { blobFallback, canStoreBlobs, copyFileBytes, storableFile } from './blob-storage';
 
@@ -140,7 +140,7 @@ export function saveLibrary(details: LibraryDetails, previous?: MediaLibrary) {
   if (!cleanName || Array.from(cleanName).length > 80) throw new Error('Choisis un nom de 80 caractères maximum.');
   const description = details.description?.trim();
   const credit = details.credit?.trim();
-  if ((description?.length ?? 0) > 400 || (credit?.length ?? 0) > 120) {
+  if ((description?.length ?? 0) > maxDescription || (credit?.length ?? 0) > maxCredit) {
     throw new Error('La description est limitée à 400 caractères et le crédit à 120 caractères.');
   }
   if (details.color !== undefined && !isLibraryColor(details.color)) throw new Error('Choisis une couleur proposée.');
@@ -219,7 +219,7 @@ async function chooseLibraryCopyName(original: string) {
   }
 }
 
-export function copyPublicLibrary(source: { name: string; branding?: Branding; playlists: { name: string; entries: Media[]; branding?: Branding }[] }) {
+export function copyPublicLibrary(source: { name: string; description?: string; credit?: string; branding?: Branding; playlists: { name: string; entries: Media[]; branding?: Branding }[] }) {
   const media = source.playlists.flatMap(playlist => playlist.entries);
   if (!source.playlists.length || source.playlists.some(playlist => !playlist.entries.length) ||
     media.some(item => item.source === 'local')) throw new Error('Cette médiathèque publique est incomplète.');
@@ -227,7 +227,7 @@ export function copyPublicLibrary(source: { name: string; branding?: Branding; p
     const now = Date.now();
     const library: MediaLibrary = {
       id: crypto.randomUUID(), name: await chooseLibraryCopyName(source.name), createdAt: now,
-      revision: crypto.randomUUID(), branding: normalizeBranding(source.branding),
+      revision: crypto.randomUUID(), description: source.description, credit: source.credit, branding: normalizeBranding(source.branding),
     };
     const summaries: PlaylistSummary[] = [];
     const bodies: PlaylistBody<MediaOccurrence>[] = [];
@@ -333,7 +333,7 @@ export function readLibraryForPublication(id: string) {
     if (!library) throw new Error('Cette médiathèque n’est plus disponible.');
     const summaries = (await playlistSummaries()).filter(item => playlistLibraryId(item) === id);
     const playlists = await Promise.all(summaries.map(item => readPlaylist(item.id)));
-    return { id, name: library.name, branding: library.branding, playlists: playlists.map((playlist, index) => ({ ...playlist, branding: summaries[index].branding })) };
+    return { id, name: library.name, description: library.description, credit: library.credit, branding: library.branding, playlists: playlists.map((playlist, index) => ({ ...playlist, branding: summaries[index].branding })) };
   });
 }
 

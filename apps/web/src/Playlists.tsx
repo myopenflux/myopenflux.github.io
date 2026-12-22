@@ -285,7 +285,7 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
       const { prepareLibraryPublication } = await import('../../../packages/sharing/src/mof');
       // Seules les playlists cochées sont publiées ; la médiathèque elle-même ne change pas.
       const chosen = current.playlists.filter(playlist => !leftOut.has(playlist.id));
-      setPublication(prepareLibraryPublication(id, current.name, chosen, current.branding));
+      setPublication(prepareLibraryPublication(id, current.name, chosen, current.branding, current));
     });
   }
 

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { type preparePublication, type prepareLibraryPublication } from '../../../packages/sharing/src/mof';
+import { copyNamedLink } from './copy-link';
 import { downloadBlob } from './download';
 import { supportsDeviceFolders } from './device-folder';
 import { savePublicationInFolder } from './publication-folder';
@@ -94,8 +95,8 @@ export function PublishPlaylist({ publication, onClose }: { publication: Publica
     }
     setCreatingInstantLink(true);
     try {
-      const { makeInstantPlaylistLink } = await import('../../../packages/sharing/src/embed-link');
-      const instant = await makeInstantPlaylistLink(await publication.blob.arrayBuffer(), location.href);
+      const { packShared, shareAddress } = await import('../../../packages/sharing/src/embed-link');
+      const { link: instant } = shareAddress('playlist', await packShared(await publication.blob.arrayBuffer()), location.href);
       setInstantLink(instant);
       if (!instant) setInstantMessage(t('La playlist est trop longue pour un lien instantané. Télécharge le fichier HTML ou crée un lien actualisable.'));
     } catch {
@@ -107,7 +108,7 @@ export function PublishPlaylist({ publication, onClose }: { publication: Publica
 
   async function copy(value: string, report: (message: string) => void) {
     try {
-      await navigator.clipboard.writeText(value);
+      await copyNamedLink(value, publication.name);
       report(t('Lien copié.'));
     } catch {
       report(t('Sélectionne le lien dans le champ et copie-le manuellement.'));

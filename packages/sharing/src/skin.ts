@@ -120,6 +120,18 @@ export function skinLook(branding: Branding | undefined, theme: 'dark' | 'light'
   };
 }
 
+// Couleurs des couvertures quand l'auteur n'en a choisi aucune : une par playlist, toujours la même.
+const coverAccents = ['#77d6b2', '#b6a3f2', '#e8bf82', '#eea59a', '#8bc6ec'];
+
+/** Couverture recomposée chez le visiteur : couleurs lisibles et angle propre à chaque playlist, sans aucune image reçue. */
+export function coverLook(branding: Branding | undefined, theme: 'dark' | 'light', seed: string) {
+  let hash = 0;
+  for (const char of seed) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
+  const accent = branding?.accent ?? (branding?.background ? undefined : coverAccents[hash % coverAccents.length]);
+  const background = branding?.background ?? mix(accent!, themes[theme].background, 0.72);
+  return { angle: 120 + (hash >>> 3) % 5 * 20, tokens: skinLook({ background, accent, effect: 'gradient' }, theme)!.tokens };
+}
+
 export const maxSkinFile = 16 * 1024;
 export const maxSkinName = 40;
 

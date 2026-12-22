@@ -689,6 +689,7 @@ function Router() {
   const [path, query] = hash.slice(1).split('?', 2);
   const params = new URLSearchParams(query);
   if (path === '/mediatheque') return <PublicLibrary key={hash} source={params.get('src') ?? ''} expectedId={params.get('follow') ?? undefined} copy={params.get('copie') ?? undefined} />;
+  if (path === '/l' || path.startsWith('/l/')) return <PublicLibrary key={hash} source="" short={path.slice(3)} />;
   const source = path === '/open' ? params.get('src') ?? '' : undefined;
   const expectedId = source === undefined ? undefined : params.get('follow') ?? undefined;
   if (source !== undefined) return <App key={hash} sharedSource={source} expectedId={expectedId} />;

@@ -2,7 +2,7 @@ import { visit } from 'jsonc-parser';
 import compiledValidator from 'virtual:mof-validator';
 import { mediaProvider, parseMedia, type Media } from '../../player/src/media';
 import { publicationFilename } from './publication-name';
-import { normalizeBranding, type Branding } from '../../storage/src/library-identity';
+import { maxCredit, maxDescription, normalizeBranding, type Branding } from '../../storage/src/library-identity';
 
 export type { Branding };
 
@@ -18,7 +18,7 @@ type Playlist = { id: string; title: string; items: { id: string; mediaId: strin
 type PrivatePlaylist = Playlist & { mode: 'manual' | 'smart'; filter?: unknown };
 type MofDocument = { schemaVersion: '1.0'; id: string; revision: number; media: RecordMedia[] } & (
   { kind: 'playlist'; playlist: Playlist }
-  | { kind: 'library'; library: { name: string; branding?: Branding }; playlists: Playlist[] }
+  | { kind: 'library'; library: { name: string; description?: string; attribution?: string; branding?: Branding }; playlists: Playlist[] }
   | { kind: 'personal-backup'; libraries: { playlists: PrivatePlaylist[]; mediaIds: string[] }[] }
 );
 const urlKeys = new Set(['url', 'coverUrl', 'catalogUrl', 'logoUrl', 'backgroundUrl']);
@@ -250,6 +250,7 @@ export function preparePublication(id: string, name: string, updatedAt: number, 
 
 export function prepareLibraryPublication(
   id: string, name: string, playlists: { id: string; name: string; entries: Media[]; branding?: Branding }[], branding?: Branding,
+  about: { description?: string; credit?: string } = {},
 ) {
   const projection = playlists.map((playlist, index) => {
     const data = projectPublicMedia(playlist.entries, `p${index + 1}-m`);
@@ -266,7 +267,10 @@ export function prepareLibraryPublication(
 
   const document = {
     schemaVersion: '1.0', kind: 'library', id: result.id, revision, updatedAt: new Date(revision).toISOString(),
-    library: { id, name, ...(cleanBranding(branding) && { branding: cleanBranding(branding) }) },
+    library: {
+      id, name, ...(about.description && { description: about.description }), ...(about.credit && { attribution: about.credit }),
+      ...(cleanBranding(branding) && { branding: cleanBranding(branding) }),
+    },
     playlists: published.map(item => ({
       id: item.id, title: item.name, items: item.media.map((media, index) => ({ id: 'i' + (index + 1), mediaId: media.id })),
       ...(item.branding && { branding: item.branding }),
@@ -278,6 +282,11 @@ export function prepareLibraryPublication(
   const blob = new Blob([JSON.stringify(document, null, 2)], { type: 'application/json' });
   if (blob.size > MAX_BYTES) throw new Error('La médiathèque dépasse 10 Mio.');
   return { ...result, blob };
+}
+
+// Mêmes limites que la fiche d'une médiathèque : un fichier écrit ailleurs peut en contenir davantage.
+function shorten(value: string | undefined, limit: number) {
+  return value?.trim().slice(0, limit).replace(/[\ud800-\udbff]$/, '') || undefined;
 }
 
 export type PublicLibrary = ReturnType<typeof readPublicLibrary>;
@@ -295,7 +304,11 @@ export function readPublicLibrary(bytes: ArrayBuffer) {
   const playlists = document.playlists.map(playlist => ({
     id: playlist.id, name: playlist.title, entries: readEntries(playlist, mediaById, true), branding: cleanBranding(playlist.branding),
   }));
-  return { id: document.id, revision: document.revision, name: document.library.name, branding: cleanBranding(document.library.branding), playlists };
+  const { name, description, attribution, branding } = document.library;
+  return {
+    id: document.id, revision: document.revision, name, branding: cleanBranding(branding), playlists,
+    description: shorten(description, maxDescription), credit: shorten(attribution, maxCredit),
+  };
 }
 
 export function catalogUrl(input: string) {

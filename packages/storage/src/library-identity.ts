@@ -19,6 +19,9 @@ export type LibraryIdentity = {
   branding?: Branding;
 };
 
+export const maxDescription = 400;
+export const maxCredit = 120;
+
 export function isLibraryColor(color: unknown): color is LibraryColor {
   return libraryColors.some(option => option.id === color);
 }

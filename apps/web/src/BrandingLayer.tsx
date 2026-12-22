@@ -45,7 +45,8 @@ function useSkin(branding: Branding | undefined, theme: Theme) {
 
 // Identité visuelle d'une playlist ou médiathèque partagée. Les couleurs s'appliquent toujours (aucune requête).
 // Le logo et le fond sont chargés depuis le site de l'auteur seulement si le destinataire l'a accepté.
-export function BrandingLayer({ branding, theme }: { branding?: Branding; theme?: Theme }) {
+// `hideLogo` : la page montre déjà ce logo ailleurs (couverture de la médiathèque).
+export function BrandingLayer({ branding, theme, hideLogo }: { branding?: Branding; theme?: Theme; hideLogo?: boolean }) {
   const { remoteBranding, theme: preferred } = useWorkspaceSettings();
   useSkin(branding, theme ?? preferred);
   const [failed, setFailed] = useState<string[]>([]);
@@ -66,6 +67,6 @@ export function BrandingLayer({ branding, theme }: { branding?: Branding; theme?
       onError={() => setFailed(current => [...current, url])} /> : null;
   return <>
     {image(backgroundUrl, 'branding-background', '')}
-    {image(logoUrl, 'branding-logo', t('Logo de l’auteur'))}
+    {!hideLogo && image(logoUrl, 'branding-logo', t('Logo de l’auteur'))}
   </>;
 }

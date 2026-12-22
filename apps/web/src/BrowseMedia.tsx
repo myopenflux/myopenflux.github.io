@@ -1,5 +1,4 @@
 import { ThumbPrompt } from './ThumbPrompt';
-import { QrCode } from './QrCode';
 import { ShareLibrary } from './ShareLibrary';
 import { shuffleHref } from './shuffle';
 import { AiBadge, MediaMenu, type MenuContext } from './MediaMenu';
@@ -17,6 +16,8 @@ import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ViewToggle } from './QueueList';
 import { MediaThumb, PlaylistCard } from './Thumb';
+import { CopyLink } from './CopyLink';
+import { planShare, type SharePlan } from '../../../packages/sharing/src/share-link';
 import { downloadBlob } from './download';
 import { t } from './i18n';
 import { InfoTip } from './InfoTip';
@@ -174,7 +175,6 @@ export function Explore({ onPlay, menu }: { onPlay(media: Media): void; menu?: M
 export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; initialLibraryId?: string }) {
   const { data, error } = useLibraryIndex();
   const [sharing, setSharing] = useState<{ id: string; name: string; library?: boolean }>();
-  const [link, setLink] = useState('');
   const [opened, setOpened] = useState(false);
   // « Partager » depuis la page d'une playlist : la feuille s'ouvre directement sur elle.
   useEffect(() => {
@@ -186,7 +186,8 @@ export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; 
     setOpened(true);
   }, [data, initialId, initialLibraryId, opened]);
   const [fileError, setFileError] = useState('');
-  const [linkMessage, setLinkMessage] = useState('');
+  const [plan, setPlan] = useState<SharePlan>();
+  const [linkError, setLinkError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   // Les fichiers locaux restent sur l'appareil : on prévient avant le partage.
   const sharedPlaylist = sharing && data?.playlists.find(item => item.id === sharing.id);
@@ -199,38 +200,25 @@ export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; 
     if (!sharing && element.open) element.close();
   }, [sharing]);
 
-  async function copyLink(target: { id: string; name: string }) {
-    setLinkMessage('');
-    if (location.protocol !== 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-      setLinkMessage(t('Ouvre MyOpenFlux à son adresse publique HTTPS pour créer ce lien.'));
-      return;
-    }
-    try {
-      const saved = await readPlaylist(target.id);
-      const [{ preparePublication }, { makeInstantPlaylistLink }] = await Promise.all([
-        import('../../../packages/sharing/src/mof'), import('../../../packages/sharing/src/embed-link'),
-      ]);
-      const draft = preparePublication(saved.id, saved.name, saved.updatedAt, saved.entries, saved.branding);
-      if (!draft.blob) {
-        setLinkMessage(t('Rien à partager : cette playlist ne contient que des fichiers de ton appareil.'));
-        return;
-      }
-      const link = draft.blob ? await makeInstantPlaylistLink(await draft.blob.arrayBuffer(), location.href) : '';
-      if (!link) {
-        setLinkMessage(t('La playlist est trop longue pour un lien instantané. Télécharge le fichier HTML ou crée un lien actualisable.'));
-        return;
-      }
-      setLink(link);
-      try {
-        await navigator.clipboard.writeText(link);
-        setLinkMessage(t('Lien copié.'));
-      } catch {
-        setLinkMessage(t('Copie impossible : scanne le QR code ou sélectionne le lien.'));
-      }
-    } catch {
-      setLinkMessage(t('Impossible de créer le lien instantané. Réessaie ou télécharge le fichier HTML.'));
-    }
-  }
+  // Les liens possibles sont prêts avant le clic, pour copier sans attendre.
+  const playlistId = sharing && !sharing.library ? sharing.id : undefined;
+  useEffect(() => {
+    if (!playlistId) return;
+    let current = true;
+    setPlan(undefined);
+    setLinkError('');
+    void (async () => {
+      const saved = await readPlaylist(playlistId);
+      const { preparePublication } = await import('../../../packages/sharing/src/mof');
+      const { blob } = preparePublication(saved.id, saved.name, saved.updatedAt, saved.entries, saved.branding);
+      if (!blob) throw new Error('Rien à partager : cette playlist ne contient que des fichiers de ton appareil.');
+      const prepared = await planShare('playlist', await blob.arrayBuffer(), location.href);
+      if (!current) return;
+      setPlan(prepared);
+      if (!prepared.shortable && !prepared.light) setLinkError(t('Cette playlist est trop longue pour un lien. Utilise « Intégrer ou publier ».'));
+    })().catch(issue => { if (current) setLinkError(issue instanceof Error ? t(issue.message) : t('Impossible de préparer le lien.')); });
+    return () => { current = false; };
+  }, [playlistId]);
 
   async function exportFile(target: { id: string; name: string }) {
     setFileError('');
@@ -273,21 +261,18 @@ export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; 
               onClick={() => setSharing({ id: playlist.id, name: playlist.name })} />
         </li>)}
       </ul></> : <p>{t('Tu n’as pas encore de playlist.')} <a href="#/">{t('Crées-en une')}</a> {t('pour pouvoir la partager.')}</p>}
-    <dialog ref={dialog} className="share-sheet" aria-labelledby="share-sheet-title" onClose={() => { setSharing(undefined); setLinkMessage(''); setLink(''); }}>
+    <dialog ref={dialog} className="share-sheet" aria-labelledby="share-sheet-title" onClose={() => { setSharing(undefined); }}>
       {sharing && <h3 id="share-sheet-title">{t('Partager « {name} »', { name: sharing.name })}</h3>}
       {sharing?.library && <>
         <ShareLibrary id={sharing.id} customizable={sharing.id !== DEFAULT_LIBRARY} onClose={() => dialog.current?.close()} />
         <button type="button" className="secondary" onClick={() => setSharing(undefined)}>{t('Fermer')}</button>
       </>}
       {sharing && !sharing.library && <>
-        <button type="button" className="share-primary" onClick={() => { void copyLink(sharing); }}>
-          <Icon name="link" /> {t('Copier le lien')}
-        </button>
+        <CopyLink kind="playlist" name={sharing.name} plan={plan} />
+        {linkError && <p role="alert">{linkError}</p>}
         {localCount > 0 && <p className="share-warning"><Icon name="info" />
           {t('{count, plural, one {# fichier de ton appareil ne sera pas partagé.} other {# fichiers de ton appareil ne seront pas partagés.}}', { count: localCount })}
           {' '}{t('Pour les partager, dépose-les sur Google Drive ou Dropbox et ajoute leur lien à la playlist.')}</p>}
-        <p role="status" className="share-status">{linkMessage}</p>
-        {link && <QrCode text={link} />}
         <div className="share-more">
           <a className="button-link" href={playlistHref(sharing.id) + '&apparence=1'}>
             <Icon name="sparkles" /> {t('Couleur, logo et fond')}

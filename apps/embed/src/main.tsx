@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPlayer } from '../../../packages/player/src/controller';
-import { decodeCompressedSnapshot, decodeSnapshot, readEmbedOptions, type EmbedRoute } from '../../../packages/sharing/src/embed-link';
+import { decodePlaylistLink, readEmbedOptions, type EmbedRoute } from '../../../packages/sharing/src/embed-link';
 import { PlaybackPanel } from '../../web/src/PlaybackPanel';
 import '../../../packages/design/design/tokens.css';
 import '../../web/src/style.css';
@@ -24,14 +24,18 @@ function Embed({ options }: { options: EmbedRoute }) {
     document.documentElement.dataset.theme = options.theme;
   }, [options.theme]);
 
-  const { snapshot, compressed, source, autoNext } = options;
+  const { snapshot, compressed, short, source, autoNext } = options;
+  const carried = Boolean(snapshot || short);
 
   useEffect(() => {
-    if (!source && !snapshot) return;
+    if (!source && !carried) return;
     const controller = new AbortController();
     setError('');
-    const playlistRequest = snapshot
-      ? import('../../../packages/sharing/src/mof').then(async ({ readMof }) => readMof(compressed ? await decodeCompressedSnapshot(snapshot) : decodeSnapshot(snapshot), true))
+    const playlistRequest = carried
+      ? import('../../../packages/sharing/src/mof').then(async ({ readMof }) => {
+        const copy = short ? await (await import('../../../packages/sharing/src/short-link')).openShortLink(short) : snapshot;
+        return readMof(await decodePlaylistLink(copy, compressed), true);
+      })
       : import('../../../packages/sharing/src/public-reader').then(({ fetchPublicPlaylist }) => fetchPublicPlaylist(source, controller.signal));
     void playlistRequest.then(playlist => {
       if (controller.signal.aborted) return;
@@ -42,19 +46,19 @@ function Embed({ options }: { options: EmbedRoute }) {
       if (!controller.signal.aborted) setError(issue instanceof Error ? t(issue.message) : t('La playlist est indisponible.'));
     });
     return () => controller.abort();
-  }, [attempt, autoNext, compressed, source, snapshot, player]);
+  }, [attempt, autoNext, carried, compressed, short, source, snapshot, player]);
 
   useEffect(() => () => { player.dispatch({ type: 'stop' }); }, [player]);
 
   const parent = new URL('../', location.href);
-  if (source && !snapshot) parent.hash = '/open?' + new URLSearchParams({ src: source });
+  if (source && !carried) parent.hash = '/open?' + new URLSearchParams({ src: source });
 
   return (
     <main className={`embedded embedded--${options.format}`}>
       <section aria-labelledby="embed-title">
         <BrandingLayer branding={branding} theme={options.theme} />
         <h1 id="embed-title">{title || 'MyOpenFlux Embed'}</h1>
-        {!source && !snapshot ? <p>{t('Aucune playlist configurée.')}</p>
+        {!source && !carried ? <p>{t('Aucune playlist configurée.')}</p>
           : !title && (error ? <>
             <p role="alert">{error}</p>
             <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('Réessayer')}</button>

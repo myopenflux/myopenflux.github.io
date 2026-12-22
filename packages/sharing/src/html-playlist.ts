@@ -103,7 +103,7 @@ export async function exportHtmlPlaylist(publication: Blob, page: string, locale
 }
 
 export async function exportHtmlLibrary(publication: Blob, page: string, locale: PageLocale = 'fr') {
-  const { name, revision, playlists, branding } = readPublicLibrary(await publication.arrayBuffer());
+  const { name, description, credit, revision, playlists, branding } = readPublicLibrary(await publication.arrayBuffer());
   const sections = await Promise.all(playlists.map(async playlist => {
     const snapshot = preparePublication(playlist.id, playlist.name, revision, playlist.entries, playlist.branding ?? branding);
     const embed = snapshot.blob ? makeSnapshotLink(await snapshot.blob.arrayBuffer(), page) : '';
@@ -111,7 +111,8 @@ export async function exportHtmlLibrary(publication: Blob, page: string, locale:
     return `<details class="playlist"><summary>${escapeHtml(playlist.name)} <small>· ${count} ${count === 1 ? pageText[locale].one : pageText[locale].many}</small></summary>
     ${renderQueue(playlist.entries, embed, locale)}</details>`;
   }));
-  return htmlDocument(name, 'library', sections.join('\n'), await pagePolicy(page, locale), locale, branding);
+  const about = (description ? `<p class="about">${escapeHtml(description)}</p>` : '') + (credit ? `<p class="muted">${escapeHtml(credit)}</p>` : '');
+  return htmlDocument(name, 'library', sections.join('\n'), await pagePolicy(page, locale), locale, branding, about);
 }
 
 function renderQueue(entries: Media[], embed: string, locale: PageLocale) {
@@ -150,7 +151,7 @@ function skinStyle(branding?: Branding) {
     ${accent}`;
 }
 
-function htmlDocument(name: string, subject: 'playlist' | 'library', content: string, policy: string, locale: PageLocale, branding?: Branding) {
+function htmlDocument(name: string, subject: 'playlist' | 'library', content: string, policy: string, locale: PageLocale, branding?: Branding, about = '') {
   const title = escapeHtml(name);
   const text = pageText[locale];
   return new Blob([`<!doctype html>
@@ -166,6 +167,7 @@ function htmlDocument(name: string, subject: 'playlist' | 'library', content: st
     body{margin:0}main{max-width:49rem;margin:auto;padding:clamp(1rem,5vw,3rem)}
     h1{font-size:clamp(1.7rem,5vw,3rem);line-height:1.15;overflow-wrap:anywhere;margin:.55em 0}
     .brand,a{color:#93e5c4}.brand{font-weight:750}.muted{color:#b4bfce}
+    .about{white-space:pre-line;overflow-wrap:anywhere}
     details.playlist{margin:.75rem 0;padding:.75rem;border:1px solid #39424d;border-radius:.45rem}
     summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}
     summary small{color:#b4bfce;font-weight:400}
@@ -183,6 +185,7 @@ function htmlDocument(name: string, subject: 'playlist' | 'library', content: st
   <main>
     <div class="brand">MyOpenFlux</div>
     <h1>${title}</h1>
+    ${about}
     <p class="muted">${text.intro(text[subject])}</p>
     <div id="stage"></div>
     <p id="status" role="status"></p>
