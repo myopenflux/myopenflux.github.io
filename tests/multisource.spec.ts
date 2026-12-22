@@ -3416,7 +3416,7 @@ test('la file se réorganise sur place, par la poignée ou au clavier, et un ret
   await expect(titles).toHaveText(['Deux', 'Un', 'Trois']);
 });
 
-test('au doigt, la poignée déplace un média sans déclencher les gestes de la ligne', async ({ page, isMobile }) => {
+test('au doigt, la poignée déplace un média sans déclencher les gestes de la ligne', async ({ page, isMobile, browserName }) => {
   test.skip(!isMobile, 'Geste tactile.');
   await setup(page);
   for (const name of ['Un', 'Deux', 'Trois']) await add(page, `https://media.example.test/${name}.wav`, name);
@@ -3424,12 +3424,25 @@ test('au doigt, la poignée déplace un média sans déclencher les gestes de la
   const grip = queue.getByRole('button', { name: 'Déplacer Trois', exact: true });
   await grip.scrollIntoViewIfNeeded();
   const from = (await grip.boundingBox())!, to = (await queue.locator('.queue > li').first().boundingBox())!;
-  const touch = await page.context().newCDPSession(page);
   const x = from.x + from.width / 2, y = from.y + from.height / 2;
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  for (let step = 1; step <= 6; step++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (to.y + 6 - y) * step / 6 }] });
+  let send: (type: 'down' | 'move' | 'up', y: number) => Promise<unknown>;
+  if (browserName === 'chromium') {
+    // Vrai geste tactile, envoyé par le protocole de Chrome.
+    const touch = await page.context().newCDPSession(page);
+    const types = { down: 'touchStart', move: 'touchMove', up: 'touchEnd' } as const;
+    send = (type, at) => touch.send('Input.dispatchTouchEvent', { type: types[type], touchPoints: type === 'up' ? [] : [{ x, y: at }] });
+  } else {
+    // Playwright ne sait pas faire glisser un doigt dans WebKit : on envoie les événements du geste à la poignée.
+    // Un pointeur simulé ne peut pas être capturé, et n'en a pas besoin puisqu'il vise toujours la poignée.
+    await page.evaluate(() => { Element.prototype.setPointerCapture = () => {}; });
+    send = (type, at) => grip.dispatchEvent(`pointer${type}`, { pointerType: 'touch', pointerId: 7, isPrimary: true, clientX: x, clientY: at, bubbles: true });
+  }
+  // Sans cela, le navigateur ferait défiler la page au lieu de déplacer le média.
+  await expect(grip).toHaveCSS('touch-action', 'none');
+  await send('down', y);
+  for (let step = 1; step <= 6; step++) await send('move', y + (to.y + 6 - y) * step / 6);
   await page.waitForTimeout(700); // au-delà de l'appui long : le menu « ⋯ » ne doit pas s'ouvrir
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await send('up', to.y + 6);
   await expect(queue.locator('.queue-text strong')).toHaveText(['Trois', 'Un', 'Deux']);
   await expect(queue.locator('.item-menu[open]')).toHaveCount(0);
 });
