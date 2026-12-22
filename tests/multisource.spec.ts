@@ -2555,7 +2555,8 @@ test('conserve le thème et le choix de passer les médias indisponibles sans en
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(settings.getByRole('checkbox', { name: 'Passer les médias indisponibles' })).toBeChecked();
   await expect(settings.getByRole('checkbox', { name: 'Enregistrer l’historique de lecture' })).not.toBeChecked();
-  await expect(settings.locator('.install-hint')).toContainText(/Installer/);
+  // The hint depends on the browser (Chrome, Safari, Firefox, Android, iOS): only check it is shown.
+  await expect(settings.locator('.install-hint')).not.toBeEmpty();
   await page.evaluate(() => {
     const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
       prompt: async () => {
