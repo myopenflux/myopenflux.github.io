@@ -117,6 +117,8 @@ for (const branding of [
       await page.goto(path + new URLSearchParams({ src: address }));
       await expect(page.getByRole('heading', { name: 'Découvertes' })).toBeVisible();
       await expect(page.locator('body')).toHaveCSS('background-color', `rgb(${[1, 3, 5].map(at => parseInt(branding.background.slice(at, at + 2), 16)).join(', ')})`);
+      // Les couleurs du skin arrivent en fondu (150 ms) : on mesure la page une fois le fondu terminé, pas une teinte de passage.
+      await page.evaluate(() => Promise.all(window.document.getAnimations().map(animation => animation.finished.catch(() => undefined))));
       const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       expect(results.violations.flatMap(({ nodes }) => nodes.map(node => node.target.join(' ') + ' ' + node.failureSummary))).toEqual([]);
     }

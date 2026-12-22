@@ -1,12 +1,24 @@
-# Propose chaque semaine les mises à jour des dépendances et des actions GitHub, correctifs de sécurité compris.
+# Une seule proposition par semaine et par famille (npm, actions GitHub), pour limiter le bruit.
+# Les montées de version majeures de npm se décident à la main : elles ne sont pas proposées ici.
+# Les correctifs de sécurité restent proposés à part, dès qu'une alerte existe.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]
