@@ -1165,6 +1165,16 @@
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
         },
+        "background": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "effect": {
+          "enum": [
+            "gradient",
+            "plain"
+          ]
+        },
         "logoUrl": {
           "$ref": "#/$defs/url"
         },

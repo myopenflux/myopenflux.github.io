@@ -19,6 +19,8 @@ export type MediaActions = {
   queue?(media: Media): void;
   remove?(): void;
   removeLabel?: string;
+  toStart?(): void;
+  toEnd?(): void;
 };
 
 function playable(media: Media) {
@@ -83,6 +85,10 @@ export function MediaMenu({ media, preferences, watchLater, actions, onPickPlayl
         <Icon name="next" />{t('Lire ensuite')}</button>}
       {actions?.queue && canSave && <button type="button" onClick={() => run(() => actions.queue!(media))}>
         <Icon name="plus" />{t('Ajouter à la file')}</button>}
+      {actions?.toStart && <button type="button" onClick={() => run(actions.toStart!)}>
+        <Icon name="up" />{t('Placer en tête')}</button>}
+      {actions?.toEnd && <button type="button" onClick={() => run(actions.toEnd!)}>
+        <Icon name="down" />{t('Placer à la fin')}</button>}
       {onPickPlaylist && canSave && <button type="button" onClick={() => run(() => onPickPlaylist(media))}>
         <Icon name="library" />{t('Ajouter à une playlist')}</button>}
       {preferences && canSave && <button type="button" disabled={!preferences.ready || preferences.busy}

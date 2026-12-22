@@ -17,7 +17,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "eslint apps packages/player/src packages/storage/src packages/sharing/src",
-    "test": "node --test packages/player/reference/player-model.test.mjs tests/build.test.mjs tests/publish-mof.test.mjs tests/i18n.test.mjs tests/embedded-cover.test.mjs tests/instant-link.test.mjs",
+    "test": "node --test packages/player/reference/player-model.test.mjs tests/build.test.mjs tests/publish-mof.test.mjs tests/i18n.test.mjs tests/embedded-cover.test.mjs tests/instant-link.test.mjs tests/skin.test.mjs",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm run build && npm test"
   },

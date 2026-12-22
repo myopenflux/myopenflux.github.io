@@ -7,6 +7,8 @@ import {
 } from '../../../packages/storage/src/playlists';
 import { t } from './i18n';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
+import { MediaThumb } from './Thumb';
 
 export function MediaCatalog({ onAdd }: { onAdd(media: Media): void }) {
   const [open, setOpen] = useState(false);
@@ -74,10 +76,10 @@ export function CatalogContents({ onAdd, picker = false }: { onAdd(media: Media[
                   return next;
                 });
               }} />
+            <MediaThumb media={item.media} seed={item.key} />
             <span>{item.media.title}<small>{t(sourceLabel(item.media))}</small></span>
           </label>
-          <button type="button" className="secondary" aria-label={t('Insérer : {title}', { title: item.media.title })}
-            onClick={() => insert([item.media])}>{t('Insérer')}</button>
+          <IconButton icon="plus" label={t('Insérer : {title}', { title: item.media.title })} tip={t('Insérer')} onClick={() => insert([item.media])} />
         </li>)}
       </ul>}
       {selected.length > 0 && <div className="controls">
@@ -119,16 +121,17 @@ export function CatalogContents({ onAdd, picker = false }: { onAdd(media: Media[
       <label>{t('Rechercher dans le catalogue')}
         <input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)} />
       </label>
-      <label className="checkbox"><input type="checkbox" checked={archived} onChange={event => {
-        setArchived(event.currentTarget.checked);
+      <IconButton icon="archive" label={t('Médias archivés')} tip={t('Médias archivés')} aria-pressed={archived} onClick={() => {
+        setArchived(value => !value);
         setEditing(undefined);
-      }} /> {t('Médias archivés')}</label>
+      }} />
     </div>
     {items && filtered?.length === 0 && <p>{query ? t('Aucun résultat.') : archived ? t('Aucun média archivé.') : t('Ajoute un lien ou un fichier dans la file pour commencer.')}</p>}
     {!!filtered?.length && <ul className="catalog-list" aria-label={t('Médias du catalogue')}>
       {filtered.map(item => <li key={item.key}>
-        <h3>{item.media.title}</h3>
-        <small>{t(sourceLabel(item.media))}</small>
+        <MediaThumb media={item.media} seed={item.key} />
+        <div className="catalog-text"><h3>{item.media.title}</h3>
+          <small>{t(sourceLabel(item.media))}</small></div>
         {item.description && <p>{item.description}</p>}
         {item.tags.length > 0 && <ul className="catalog-tags" aria-label={t('Tags')}>
           {item.tags.map(tag => <li key={tag}>{tag}</li>)}
@@ -141,20 +144,18 @@ export function CatalogContents({ onAdd, picker = false }: { onAdd(media: Media[
             <button type="submit" disabled={busy}>{t('Enregistrer la fiche')}</button>
             <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(undefined)}>{t('Annuler')}</button>
           </div>
-        </form> : <div className="controls">
+        </form> : <div className="catalog-actions">
           {!item.archived && <>
-            <button type="button" onClick={() => {
+            <IconButton icon="plus" label={t('Ajouter à la file : {title}', { title: item.media.title })} tip={t('Ajouter à la file')} onClick={() => {
               onAdd([item.media]);
               setMessage(t('« {title} » ajouté à la file.', { title: item.media.title }));
-            }} aria-label={t('Ajouter à la file : {title}', { title: item.media.title })}>{t('Ajouter à la file')}</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(item.key)}
-              aria-label={t('Modifier la fiche : {title}', { title: item.media.title })}>{t('Modifier')}</button>
+            }} />
+            <IconButton icon="pencil" disabled={busy} label={t('Modifier la fiche : {title}', { title: item.media.title })} tip={t('Modifier')}
+              onClick={() => setEditing(item.key)} />
           </>}
-          <button type="button" className="secondary" disabled={busy}
-            aria-label={t('{value} : {title}', { value: item.archived ? t('Restaurer') : t('Archiver'), title: item.media.title })}
-            onClick={() => void change(() => archiveCatalogMedia(item.key, !item.archived), item.archived ? t('Média restauré.') : t('Média archivé.'))}>
-            {item.archived ? t('Restaurer') : t('Archiver')}
-          </button>
+          <IconButton icon={item.archived ? 'history' : 'archive'} disabled={busy} tip={item.archived ? t('Restaurer') : t('Archiver')}
+            label={t('{value} : {title}', { value: item.archived ? t('Restaurer') : t('Archiver'), title: item.media.title })}
+            onClick={() => void change(() => archiveCatalogMedia(item.key, !item.archived), item.archived ? t('Média restauré.') : t('Média archivé.'))} />
         </div>}
       </li>)}
     </ul>}

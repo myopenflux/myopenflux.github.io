@@ -133,7 +133,7 @@ export function readMof(bytes: ArrayBuffer, publicOnly = false) {
     throw new Error('Choisis un fichier .mof contenant une playlist.');
   }
   const entries = readEntries(playlist, mediaById, publicOnly);
-  return { name: playlist.title, entries, id: document.id, revision: document.revision, branding: playlist.branding };
+  return { name: playlist.title, entries, id: document.id, revision: document.revision, branding: cleanBranding(playlist.branding) };
 }
 
 function readEntries(playlist: Playlist, mediaById: Map<string, RecordMedia>, publicOnly: boolean) {
@@ -180,11 +180,12 @@ function transferableMedia(entry: Media, id: string): RecordMedia & { revision: 
   return { id, type, title: truncate(entry.title, 500), source, revision: 1, visibility: 'private' };
 }
 
-export function exportMof(name: string, entries: Media[]) {
+export function exportMof(name: string, entries: Media[], branding?: Branding) {
   const media = entries.map((entry, index) => transferableMedia(entry, 'm' + (index + 1)));
   const playlist = {
     id: 'playlist', title: name, items: media.map((entry, index) => ({ id: 'i' + (index + 1), mediaId: entry.id })),
     mode: 'manual', visibility: 'private', revision: 1,
+    ...(cleanBranding(branding) && { branding: cleanBranding(branding) }),
   };
   const doc = {
     schemaVersion: '1.0', kind: 'personal-backup', id: crypto.randomUUID(), revision: 1,
@@ -292,9 +293,9 @@ export function readPublicLibrary(bytes: ArrayBuffer) {
   }
   const mediaById = new Map(document.media.map(media => [media.id, media]));
   const playlists = document.playlists.map(playlist => ({
-    id: playlist.id, name: playlist.title, entries: readEntries(playlist, mediaById, true), branding: playlist.branding,
+    id: playlist.id, name: playlist.title, entries: readEntries(playlist, mediaById, true), branding: cleanBranding(playlist.branding),
   }));
-  return { id: document.id, revision: document.revision, name: document.library.name, branding: document.library.branding, playlists };
+  return { id: document.id, revision: document.revision, name: document.library.name, branding: cleanBranding(document.library.branding), playlists };
 }
 
 export function catalogUrl(input: string) {

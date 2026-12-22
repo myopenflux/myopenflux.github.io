@@ -1,24 +1,13 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { deleteSmartPlaylist, saveSmartPlaylist, type MediaLibrary, type readLibraryIndex } from '../../../packages/storage/src/playlists';
 import { filterMedia, type SelectionCriteria, type SmartPlaylist } from '../../../packages/storage/src/media-selection';
 import { t } from './i18n';
+import { Choices } from './Choices';
 import { InfoTip } from './InfoTip';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 
 type LibraryIndex = Awaited<ReturnType<typeof readLibraryIndex>>;
-
-// Filtres en pastilles (comme les « chips » de YouTube et Spotify) : un choix visible d'un coup d'œil.
-function Chips({ legend, value, options, onChange }: {
-  legend: string; value: string; options: [string, string][]; onChange(value: string): void;
-}) {
-  const name = useId();
-  return <fieldset className="chips">
-    <legend>{legend}</legend>
-    {options.map(([option, label]) => <label key={option} className="chip">
-      <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />{label}
-    </label>)}
-  </fieldset>;
-}
 
 export function SelectionFields({ criteria, libraries, onChange, collapsible = false }: {
   criteria: SelectionCriteria;
@@ -31,27 +20,23 @@ export function SelectionFields({ criteria, libraries, onChange, collapsible = f
   const [open, setOpen] = useState(() => !collapsible || window.matchMedia('(min-width: 64rem)').matches);
   const active = [criteria.libraryId, criteria.kind, criteria.shelf, criteria.progress, criteria.excludeAi].filter(Boolean).length;
   const fields = <>
-    <label>{t('Médiathèque')}<select value={criteria.libraryId ?? ''} onChange={event =>
-      onChange({ ...criteria, libraryId: event.currentTarget.value || undefined })}>
-      <option value="">{t('Toutes')}</option>
-      {criteria.libraryId && !knownLibrary && <option value={criteria.libraryId}>{t('Médiathèque indisponible')}</option>}
-      {libraries.map(library => <option value={library.id} key={library.id}>{t(library.name)}</option>)}
-    </select></label>
-    <Chips legend={t('Type de média')} value={criteria.kind ?? ''} onChange={kind =>
+    {(libraries.length > 1 || criteria.libraryId) && <Choices legend={t('Médiathèque')} value={criteria.libraryId ?? ''}
+      onChange={libraryId => onChange({ ...criteria, libraryId: libraryId || undefined })}
+      options={[{ value: '', label: t('Toutes') },
+        ...(criteria.libraryId && !knownLibrary ? [{ value: criteria.libraryId, label: t('Médiathèque indisponible') }] : []),
+        ...libraries.map(library => ({ value: library.id, label: t(library.name) }))]} />}
+    <Choices legend={t('Type de média')} value={criteria.kind ?? ''} onChange={kind =>
       onChange({ ...criteria, kind: kind === 'audio' || kind === 'video' ? kind : undefined })}
-      options={[['', t('Audio et vidéo')], ['audio', t('Audio')], ['video', t('Vidéo')]]} />
-    <Chips legend={t('Sélection')} value={criteria.shelf ?? ''} onChange={shelf =>
+      options={[{ value: '', label: t('Audio et vidéo') }, { value: 'audio', label: t('Audio'), icon: 'music' }, { value: 'video', label: t('Vidéo'), icon: 'film' }]} />
+    <Choices legend={t('Sélection')} value={criteria.shelf ?? ''} onChange={shelf =>
       onChange({ ...criteria, shelf: shelf === 'favorites' || shelf === 'later' || shelf === 'liked' ? shelf : undefined })}
-      options={[['', t('Tous les médias')], ['favorites', t('Favoris')], ['later', t('Regarder plus tard')], ['liked', t('Votes positifs')]]} />
+      options={[{ value: '', label: t('Tous les médias') }, { value: 'favorites', label: t('Favoris'), icon: 'star' }, { value: 'later', label: t('Regarder plus tard'), icon: 'clock' }, { value: 'liked', label: t('Votes positifs'), icon: 'like' }]} />
     <label className="chip chip-toggle"><input type="checkbox" checked={Boolean(criteria.excludeAi)}
       onChange={event => onChange({ ...criteria, excludeAi: event.currentTarget.checked || undefined })} />{t('Sans médias IA')}</label>
-    <label>{t('État de lecture')}<select value={criteria.progress ?? ''} onChange={event => {
-      const progress = event.currentTarget.value;
-      onChange({ ...criteria, progress: progress === 'unfinished' || progress === 'unseen' || progress === 'completed' ? progress : undefined });
-    }}>
-      <option value="">{t('Tous les états')}</option>
-      <option value="unfinished">{t('À terminer')}</option><option value="unseen">{t('Non vus ou non écoutés')}</option><option value="completed">{t('Terminés')}</option>
-    </select></label>
+    <Choices legend={t('État de lecture')} value={criteria.progress ?? ''} onChange={progress =>
+      onChange({ ...criteria, progress: progress === 'unfinished' || progress === 'unseen' || progress === 'completed' ? progress : undefined })}
+      options={[{ value: '', label: t('Tous les états') }, { value: 'unfinished', label: t('À terminer'), icon: 'history' },
+        { value: 'unseen', label: t('Non vus ou non écoutés') }, { value: 'completed', label: t('Terminés'), icon: 'check' }]} />
   </>;
   return <div className="fields browse-filters">
     <label>{t('Rechercher dans ma bibliothèque')}
@@ -132,10 +117,9 @@ export function SmartPlaylists({ data }: { data: LibraryIndex }) {
             <strong>{item.name}</strong><small>{t('{count, plural, one {# média} other {# médias}}', { count: count })}</small>
           </a>
           <div className="controls">
-            <button type="button" className="secondary" aria-label={t('Modifier les critères de {name}', { name: item.name })}
-              onClick={() => setEditing(item)}>{t('Modifier')}</button>
-            <button type="button" className="secondary" aria-label={t('Supprimer la playlist intelligente {name}', { name: item.name })}
-              onClick={() => void remove(item)}>{t('Supprimer')}</button>
+            <IconButton icon="pencil" label={t('Modifier les critères de {name}', { name: item.name })} tip={t('Modifier')} onClick={() => setEditing(item)} />
+            <IconButton icon="trash" className="danger" label={t('Supprimer la playlist intelligente {name}', { name: item.name })} tip={t('Supprimer')}
+              onClick={() => void remove(item)} />
           </div>
         </li>;
       })}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { readLibraryIndex } from '../../../packages/storage/src/playlists';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { PlaylistCover } from './Thumb';
 import { t } from './i18n';
 
@@ -27,9 +28,9 @@ export function PlaylistHero({ id, onPlay, onShuffle, onEdit }: {
       <h2 id="playlist-hero-title">{playlist.name}</h2>
       <p className="hint">{t('{count, plural, one {# média} other {# médias}}', { count: playlist.count })}</p>
       <div className="playlist-hero-actions">
-        <button type="button" className="hero-play" onClick={onPlay}><Icon name="play" />{t('Lire')}</button>
-        <button type="button" className="secondary" onClick={onShuffle}><Icon name="shuffle" />{t('Aléatoire')}</button>
-        <button type="button" className="secondary" onClick={onEdit}><Icon name="studio" />{t('Modifier')}</button>
+        <IconButton icon="play" filled className="player-main" label={t('Lire')} tip={t('Lire')} onClick={onPlay} />
+        <IconButton icon="shuffle" label={t('Aléatoire')} tip={t('Aléatoire')} onClick={onShuffle} />
+        <IconButton icon="pencil" label={t('Modifier')} tip={t('Modifier')} onClick={onEdit} />
         <a className="button-link" href={'#/partager?' + new URLSearchParams({ playlist: id })}><Icon name="share" />{t('Partager')}</a>
       </div>
     </div>

@@ -1,20 +1,23 @@
-import { useRef, useState, type DragEvent, type ReactNode, type Ref } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { sourceLabel } from '../../../packages/storage/src/media-selection';
 import { CatalogContents } from './MediaCatalog';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
+import { ViewToggle, type ListView } from './QueueList';
+import { useRowDrag, type Side } from './row-drag';
+import { MediaThumb } from './Thumb';
 import type { Media } from '../../../packages/player/src/media';
 import { t } from './i18n';
 
-type Side = 'before' | 'after';
-export type StudioView = 'list' | 'grid';
 export type StudioStep = 1 | 2 | 3;
 type Props = {
   entries: Media[];
   activeIndex: number;
-  view: StudioView;
-  onView(view: StudioView): void;
+  view: ListView;
+  onView(view: ListView): void;
   step: StudioStep;
   onStep(step: StudioStep): void;
+  onDone(): void;
   addSlot?: ReactNode;
   onAdd(media: Media[]): void;
   onPlay(index: number): void;
@@ -27,8 +30,8 @@ type Props = {
   onMoveMany?(ids: string[], edge: 'start' | 'end'): void;
 };
 
-export function QueueStudio({ entries, activeIndex, view, onView, step, onStep, addSlot, onAdd, onPlay, onRemove, onAttach, saveTarget, onRename, onMove, onRemoveMany, onMoveMany }: Props) {
-  const dragged = useRef<string | undefined>(undefined);
+export function QueueStudio({ entries, activeIndex, view, onView, step, onStep, onDone, addSlot, onAdd, onPlay, onRemove, onAttach, saveTarget, onRename, onMove, onRemoveMany, onMoveMany }: Props) {
+  const { grip, rowProps, move, announcement, setAnnouncement } = useRowDrag(entries, view, onMove);
   // Sélection multiple (comme dans YouTube Studio ou Spotify) : agir sur plusieurs médias d'un coup.
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const chosen = entries.filter(entry => picked.has(entry.id)).map(entry => entry.id);
@@ -44,30 +47,9 @@ export function QueueStudio({ entries, activeIndex, view, onView, step, onStep, 
     setPicked(new Set());
     setAnnouncement(message);
   }
-  const [target, setTarget] = useState<{ id: string; side: Side }>();
-  const [announcement, setAnnouncement] = useState('');
-
-  function sideAt(event: DragEvent<HTMLLIElement>): Side {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const before = view === 'grid'
-      ? event.clientX < bounds.left + bounds.width / 2
-      : event.clientY < bounds.top + bounds.height / 2;
-    return before ? 'before' : 'after';
-  }
-
-  function clearDrag() {
-    dragged.current = undefined;
-    setTarget(undefined);
-  }
-
-  function move(item: Media, destination: Media, side: Side) {
-    onMove(item.id, destination.id, side);
-    setAnnouncement(t('« {title} » déplacé {where} « {target} ».', { title: item.title, where: side === 'before' ? t('avant') : t('après'), target: destination.title }));
-  }
-
   return (
     <>
-    <StudioSteps step={step} onStep={onStep} canContinue={entries.length > 0} />
+    <StudioSteps step={step} onStep={onStep} onDone={onDone} canContinue={entries.length > 0} />
     {step === 1 && addSlot}
     <div className="studio-workspace" data-step={step}>
       <section className="studio-pane studio-catalog" aria-labelledby="studio-catalog-title" hidden={step !== 1}>
@@ -78,80 +60,41 @@ export function QueueStudio({ entries, activeIndex, view, onView, step, onStep, 
         <div hidden={step !== 1}>
         <div className="queue-heading">
           <h3 id="studio-playlist-title">{t('Playlist en cours')}</h3>
-          <div className="studio-view" role="group" aria-label={t('Affichage de la playlist')}>
-            <button type="button" className="secondary" aria-pressed={view === 'list'} onClick={() => onView('list')}>{t('Liste')}</button>
-            <button type="button" className="secondary" aria-pressed={view === 'grid'} onClick={() => onView('grid')}>{t('Mosaïque')}</button>
-          </div>
+          <ViewToggle view={view} onView={onView} label={t('Affichage de la playlist')} />
         </div>
         {entries.length === 0 && <p>{t('Cette playlist est vide.')}</p>}
         {chosen.length > 0 && <div className="studio-bulk" role="toolbar" aria-label={t('Actions sur la sélection')}>
           <strong>{t('{count, plural, one {# sélectionné} other {# sélectionnés}}', { count: chosen.length })}</strong>
-          {onMoveMany && <button type="button" className="secondary" onClick={() => applyMany(() => onMoveMany(chosen, 'start'),
-            t('{count, plural, one {# média placé en tête.} other {# médias placés en tête.}}', { count: chosen.length }))}>
-            <Icon name="up" />{t('En tête')}</button>}
-          {onMoveMany && <button type="button" className="secondary" onClick={() => applyMany(() => onMoveMany(chosen, 'end'),
-            t('{count, plural, one {# média placé à la fin.} other {# médias placés à la fin.}}', { count: chosen.length }))}>
-            <Icon name="down" />{t('À la fin')}</button>}
-          {onRemoveMany && <button type="button" className="secondary danger" onClick={() => applyMany(() => onRemoveMany(chosen),
-            t('{count, plural, one {# média retiré.} other {# médias retirés.}}', { count: chosen.length }))}>
-            <Icon name="trash" />{t('Retirer')}</button>}
-          <button type="button" className="secondary" onClick={() => setPicked(new Set())}><Icon name="x" />{t('Annuler')}</button>
+          {onMoveMany && <IconButton icon="up" label={t('En tête')} tip={t('En tête')} onClick={() => applyMany(() => onMoveMany(chosen, 'start'),
+            t('{count, plural, one {# média placé en tête.} other {# médias placés en tête.}}', { count: chosen.length }))} />}
+          {onMoveMany && <IconButton icon="down" label={t('À la fin')} tip={t('À la fin')} onClick={() => applyMany(() => onMoveMany(chosen, 'end'),
+            t('{count, plural, one {# média placé à la fin.} other {# médias placés à la fin.}}', { count: chosen.length }))} />}
+          {onRemoveMany && <IconButton icon="trash" className="danger" label={t('Retirer')} tip={t('Retirer')} onClick={() => applyMany(() => onRemoveMany(chosen),
+            t('{count, plural, one {# média retiré.} other {# médias retirés.}}', { count: chosen.length }))} />}
+          <IconButton icon="x" label={t('Annuler la sélection')} tip={t('Annuler la sélection')} onClick={() => setPicked(new Set())} />
         </div>}
         <ol className="studio-list" data-view={view} aria-label={t('Ordre des médias dans le Studio')}>
           {entries.map((item, index) => (
             <li key={item.id} className="studio-row"
-              data-drop={target?.id === item.id ? target.side : undefined}
-              aria-current={index === activeIndex ? 'true' : undefined}
-              onDragOver={event => {
-                if (!dragged.current || dragged.current === item.id) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-                const side = sideAt(event);
-                if (target?.id !== item.id || target.side !== side) setTarget({ id: item.id, side });
-              }}
-              onDragLeave={event => {
-                const related = event.relatedTarget;
-                if (target?.id === item.id && (!(related instanceof Node) || !event.currentTarget.contains(related))) {
-                  setTarget(undefined);
-                }
-              }}
-              onDrop={event => {
-                const source = entries.find(entry => entry.id === dragged.current);
-                if (!source || source.id === item.id) return;
-                event.preventDefault();
-                move(source, item, sideAt(event));
-                clearDrag();
-              }}>
-              <span className="studio-grip" draggable={entries.length > 1}
-                aria-hidden="true" title={t('Glisser pour déplacer')}
-                onDragStart={event => {
-                  dragged.current = item.id;
-                  event.dataTransfer.effectAllowed = 'move';
-                  event.dataTransfer.setData('application/x-myopenflux-row', item.id);
-                }}
-                onDragEnd={clearDrag}><Icon name="grip" /></span>
+              aria-current={index === activeIndex ? 'true' : undefined} {...rowProps(item.id)}>
+              {grip(item)}
               {(onRemoveMany || onMoveMany) && <input type="checkbox" className="studio-pick" checked={picked.has(item.id)}
                 aria-label={t('Cocher {title} dans la playlist', { title: item.title })} onChange={event => toggle(item.id, event.currentTarget.checked)} />}
+              {item.source === 'local' && !item.file
+                ? <button type="button" className="studio-thumb" aria-label={t('Rattacher dans le Studio : {title}', { title: item.title })} title={t('Rattacher')}
+                  onClick={() => onAttach(item.id)}><MediaThumb media={item} seed={item.id} /><Icon name="upload" /></button>
+                : <button type="button" className="studio-thumb" aria-label={t('Aperçu dans le lecteur : {title}', { title: item.title })} title={t('Aperçu')}
+                  onClick={() => onPlay(index)}><MediaThumb media={item} seed={item.id} /><Icon name="play" filled /></button>}
               <div className="studio-media">
                 <small>{t(sourceLabel(item))}</small>
                 <StudioTitle item={item} index={index} onRename={onRename} />
               </div>
-              <div className="studio-move">
-                <button type="button" className="secondary"
-                  aria-label={t('Monter {title}', { title: item.title })} disabled={index === 0}
-                  onClick={() => move(item, entries[index - 1], 'before')}><Icon name="up" /><span>{t('Monter')}</span></button>
-                <button type="button" className="secondary"
-                  aria-label={t('Descendre {title}', { title: item.title })} disabled={index === entries.length - 1}
-                  onClick={() => move(item, entries[index + 1], 'after')}><Icon name="down" /><span>{t('Descendre')}</span></button>
-              </div>
-              <div className="studio-row-actions">
-                {item.source === 'local' && !item.file
-                  ? <button type="button" className="secondary" aria-label={t('Rattacher dans le Studio : {title}', { title: item.title })}
-                    onClick={() => onAttach(item.id)}>{t('Rattacher')}</button>
-                  : <button type="button" className="secondary" aria-label={t('Aperçu dans le lecteur : {title}', { title: item.title })}
-                    onClick={() => onPlay(index)}>{t('Aperçu')}</button>}
-                <button type="button" className="secondary" aria-label={t('Retirer du Studio : {title}', { title: item.title })}
-                  onClick={() => onRemove(index)}>{t('Retirer')}</button>
+              <div className="studio-actions">
+                <IconButton icon="up" label={t('Monter {title}', { title: item.title })} tip={t('Monter')} disabled={index === 0}
+                  onClick={() => move(item.id, { id: entries[index - 1].id, side: 'before' })} />
+                <IconButton icon="down" label={t('Descendre {title}', { title: item.title })} tip={t('Descendre')} disabled={index === entries.length - 1}
+                  onClick={() => move(item.id, { id: entries[index + 1].id, side: 'after' })} />
+                <IconButton icon="x" label={t('Retirer du Studio : {title}', { title: item.title })} tip={t('Retirer')} onClick={() => onRemove(index)} />
               </div>
             </li>
           ))}
@@ -171,7 +114,7 @@ const stepNames: { step: StudioStep; icon: 'plus' | 'sparkles' | 'check'; label:
   { step: 3, icon: 'check', label: 'Enregistrer' },
 ];
 
-function StudioSteps({ step, onStep, canContinue }: { step: StudioStep; onStep(step: StudioStep): void; canContinue: boolean }) {
+function StudioSteps({ step, onStep, onDone, canContinue }: { step: StudioStep; onStep(step: StudioStep): void; onDone(): void; canContinue: boolean }) {
   return <nav className="studio-steps" aria-label={t('Étapes de création')}>
     <ol>
       {stepNames.map(item => <li key={item.step}>
@@ -184,6 +127,7 @@ function StudioSteps({ step, onStep, canContinue }: { step: StudioStep; onStep(s
     <div className="studio-step-nav">
       {step > 1 && <button type="button" className="secondary" onClick={() => onStep((step - 1) as StudioStep)}>{t('Retour')}</button>}
       {step < 3 && <button type="button" disabled={!canContinue} onClick={() => onStep((step + 1) as StudioStep)}>{t('Suivant')}</button>}
+      {step === 3 && <button type="button" className="secondary" onClick={onDone}>{t('Terminer')}</button>}
     </div>
   </nav>;
 }

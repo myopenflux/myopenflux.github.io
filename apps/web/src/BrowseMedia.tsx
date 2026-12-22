@@ -1,18 +1,21 @@
 import { ThumbPrompt } from './ThumbPrompt';
 import { QrCode } from './QrCode';
+import { ShareLibrary } from './ShareLibrary';
 import { shuffleHref } from './shuffle';
 import { AiBadge, MediaMenu, type MenuContext } from './MediaMenu';
 import { ExamplePlaylists } from './ExamplePlaylists';
 import { useEffect, useRef, useState } from 'react';
 import { liveQuery } from 'dexie';
 import type { Media } from '../../../packages/player/src/media';
-import { readLibraryIndex, readPlaylist } from '../../../packages/storage/src/playlists';
+import { DEFAULT_LIBRARY, readLibraryIndex, readPlaylist } from '../../../packages/storage/src/playlists';
 import { FollowedPlaylists, followedHref } from './FollowedPlaylists';
 import { Cover } from './MediaLibraries';
 import { useInstallAvailability } from './pwa-install';
 import { filterMedia, mediaType, searchText, sourceLabel, type SelectionCriteria } from '../../../packages/storage/src/media-selection';
 import { SelectionFields, SmartPlaylists, SmartPlaylistForm } from './SmartPlaylists';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
+import { ViewToggle } from './QueueList';
 import { MediaThumb, PlaylistCard } from './Thumb';
 import { downloadBlob } from './download';
 import { t } from './i18n';
@@ -104,18 +107,9 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
       {term || libraryId || kind || shelf || progress ? t('Aucun résultat pour cette recherche.') : t('Tes playlists et les médias de ton catalogue s’afficheront ici.')}
     </p>}
     <div className="browse-toolbar">
-      <div role="group" aria-label={t('Affichage')} className="segmented">
-        <button type="button" className="secondary" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
-          <Icon name="grid" /> {t('Mosaïque')}</button>
-        <button type="button" className="secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-          <Icon name="list" /> {t('Liste')}</button>
-      </div>
-      <label className="inline-field">{t('Trier')}
-        <select value={sort} onChange={event => setSort(event.currentTarget.value as Sort)}>
-          <option value="default">{t('Par défaut')}</option>
-          <option value="title">{t('A → Z')}</option>
-        </select>
-      </label>
+      <ViewToggle view={view} onView={setView} label={t('Affichage')} />
+      <IconButton icon="sortAz" label={t('Trier de A à Z')} tip={t('Trier de A à Z')} aria-pressed={sort === 'title'}
+        onClick={() => setSort(sort === 'title' ? 'default' : 'title')} />
     </div>
     {sortedPlaylists.length > 0 && <>
       <h3>{t('Playlists')}</h3>
@@ -177,18 +171,20 @@ export function Explore({ onPlay, menu }: { onPlay(media: Media): void; menu?: M
   </section>;
 }
 
-export function ShareHub({ initialId }: { initialId?: string }) {
+export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; initialLibraryId?: string }) {
   const { data, error } = useLibraryIndex();
-  const [sharing, setSharing] = useState<{ id: string; name: string }>();
+  const [sharing, setSharing] = useState<{ id: string; name: string; library?: boolean }>();
   const [link, setLink] = useState('');
   const [opened, setOpened] = useState(false);
   // « Partager » depuis la page d'une playlist : la feuille s'ouvre directement sur elle.
   useEffect(() => {
-    if (opened || !initialId || !data) return;
+    if (opened || !data || !(initialId || initialLibraryId)) return;
+    const library = !initialId && data.libraries.find(item => item.id === initialLibraryId);
+    if (library) setSharing({ id: library.id, name: t(library.name), library: true });
     const playlist = data.playlists.find(item => item.id === initialId);
     if (playlist) setSharing({ id: playlist.id, name: playlist.name });
     setOpened(true);
-  }, [data, initialId, opened]);
+  }, [data, initialId, initialLibraryId, opened]);
   const [fileError, setFileError] = useState('');
   const [linkMessage, setLinkMessage] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -244,7 +240,7 @@ export function ShareHub({ initialId }: { initialId?: string }) {
       const filename = saved.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 100);
       // La feuille est modale : on la ferme avant de déclencher le téléchargement.
       dialog.current?.close();
-      downloadBlob(exportMof(saved.name, saved.entries), (filename || 'playlist') + '.mof');
+      downloadBlob(exportMof(saved.name, saved.entries, saved.branding), (filename || 'playlist') + '.mof');
     } catch {
       setFileError(t('Impossible de préparer le fichier.'));
     }
@@ -254,17 +250,36 @@ export function ShareHub({ initialId }: { initialId?: string }) {
     <h2 id="share-title">{t('Partager')}</h2>
     {error ? <p role="alert">{t('Impossible de charger tes playlists dans ce navigateur.')}</p>
       : !data ? <p aria-live="polite">{t('Chargement de tes playlists…')}</p>
-      : data.playlists.length ? <ul className="browse-grid" data-view="grid">
+      : data.playlists.length ? <>
+      <h3>{t('Médiathèques')}</h3>
+      <ul className="browse-grid">
+        {data.libraries.filter(library => data.playlists.some(playlist => playlist.libraryId === library.id)).map(library =>
+          <li key={library.id} className="share-item">
+            <a className="browse-card" data-library-color={library.color} href={'#/bibliotheque?' + new URLSearchParams({ mediatheque: library.id })}>
+              {library.cover && <Cover file={library.cover} />}
+              <strong>{t(library.name)}</strong>
+              <small>{t('{count, plural, one {# playlist} other {# playlists}}', { count: data.playlists.filter(playlist => playlist.libraryId === library.id).length })}</small>
+            </a>
+            <IconButton icon="share" label={t('Partager la médiathèque {name}', { name: t(library.name) })} tip={t('Partager')}
+              onClick={() => setSharing({ id: library.id, name: t(library.name), library: true })} />
+          </li>)}
+      </ul>
+      <h3>{t('Playlists')}</h3>
+      <ul className="browse-grid" data-view="grid">
         {data.playlists.map(playlist => <li key={playlist.id} className="share-item">
           <PlaylistCard playlist={playlist} catalog={new Map(data.catalog.map(item => [item.key, item]))}
             href={playlistHref(playlist.id)} />
-          <button type="button" className="secondary" aria-label={t('Partager la playlist {name}', { name: playlist.name })}
-            onClick={() => setSharing({ id: playlist.id, name: playlist.name })}>{t('Partager')}</button>
+          <IconButton icon="share" label={t('Partager la playlist {name}', { name: playlist.name })} tip={t('Partager')}
+              onClick={() => setSharing({ id: playlist.id, name: playlist.name })} />
         </li>)}
-      </ul> : <p>{t('Tu n’as pas encore de playlist.')} <a href="#/">{t('Crées-en une')}</a> {t('pour pouvoir la partager.')}</p>}
+      </ul></> : <p>{t('Tu n’as pas encore de playlist.')} <a href="#/">{t('Crées-en une')}</a> {t('pour pouvoir la partager.')}</p>}
     <dialog ref={dialog} className="share-sheet" aria-labelledby="share-sheet-title" onClose={() => { setSharing(undefined); setLinkMessage(''); setLink(''); }}>
-      {sharing && <>
-        <h3 id="share-sheet-title">{t('Partager « {name} »', { name: sharing.name })}</h3>
+      {sharing && <h3 id="share-sheet-title">{t('Partager « {name} »', { name: sharing.name })}</h3>}
+      {sharing?.library && <>
+        <ShareLibrary id={sharing.id} customizable={sharing.id !== DEFAULT_LIBRARY} onClose={() => dialog.current?.close()} />
+        <button type="button" className="secondary" onClick={() => setSharing(undefined)}>{t('Fermer')}</button>
+      </>}
+      {sharing && !sharing.library && <>
         <button type="button" className="share-primary" onClick={() => { void copyLink(sharing); }}>
           <Icon name="link" /> {t('Copier le lien')}
         </button>
@@ -274,6 +289,9 @@ export function ShareHub({ initialId }: { initialId?: string }) {
         <p role="status" className="share-status">{linkMessage}</p>
         {link && <QrCode text={link} />}
         <div className="share-more">
+          <a className="button-link" href={playlistHref(sharing.id) + '&apparence=1'}>
+            <Icon name="sparkles" /> {t('Couleur, logo et fond')}
+          </a>
           <button type="button" className="secondary" onClick={() => { void exportFile(sharing); }}>
             <Icon name="download" /> {t('Télécharger le fichier')}
           </button>
@@ -333,6 +351,8 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
           <h3>{t(current.name)}</h3>
           {current.description && <p>{current.description}</p>}
           {current.credit && <small>{current.credit}</small>}
+          {playlists.length > 0 && <p><a className="button-link" href={'#/partager?' + new URLSearchParams({ mediatheque: current.id })}>
+            <Icon name="share" /> {t('Partager la médiathèque')}</a></p>}
           {playlists.length ? <ul className="browse-grid" data-view="grid">
             {playlists.map(playlist => <li key={playlist.id}>
               <PlaylistCard playlist={playlist} catalog={new Map(data.catalog.map(item => [item.key, item]))}

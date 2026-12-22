@@ -27,7 +27,8 @@ let settings = readSettings();
 
 function apply(next: Settings) {
   settings = next;
-  document.documentElement.dataset.theme = next.theme;
+  // Une page habillée par le skin de son auteur garde son thème ; BrandingLayer rend celui du visiteur ensuite.
+  if (!document.documentElement.dataset.skin) document.documentElement.dataset.theme = next.theme;
   listeners.forEach(listener => listener());
 }
 

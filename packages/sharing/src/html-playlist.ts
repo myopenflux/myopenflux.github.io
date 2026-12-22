@@ -1,5 +1,7 @@
 import { preparePublication, readMof, readPublicLibrary } from './mof';
 import { makeSnapshotLink } from './embed-link';
+import { skinLook } from './skin';
+import type { Branding } from '../../storage/src/library-identity';
 import type { Media } from '../../player/src/media';
 
 function escapeHtml(value: string) {
@@ -95,21 +97,21 @@ async function pagePolicy(page: string, locale: PageLocale) {
 
 export async function exportHtmlPlaylist(publication: Blob, page: string, locale: PageLocale = 'fr') {
   const bytes = await publication.arrayBuffer();
-  const { name, entries } = readMof(bytes, true);
+  const { name, entries, branding } = readMof(bytes, true);
   const content = `<div class="playlist">${renderQueue(entries, makeSnapshotLink(bytes, page), locale)}</div>`;
-  return htmlDocument(name, 'playlist', content, await pagePolicy(page, locale), locale);
+  return htmlDocument(name, 'playlist', content, await pagePolicy(page, locale), locale, branding);
 }
 
 export async function exportHtmlLibrary(publication: Blob, page: string, locale: PageLocale = 'fr') {
-  const { name, revision, playlists } = readPublicLibrary(await publication.arrayBuffer());
+  const { name, revision, playlists, branding } = readPublicLibrary(await publication.arrayBuffer());
   const sections = await Promise.all(playlists.map(async playlist => {
-    const snapshot = preparePublication(playlist.id, playlist.name, revision, playlist.entries);
+    const snapshot = preparePublication(playlist.id, playlist.name, revision, playlist.entries, playlist.branding ?? branding);
     const embed = snapshot.blob ? makeSnapshotLink(await snapshot.blob.arrayBuffer(), page) : '';
     const count = playlist.entries.length;
     return `<details class="playlist"><summary>${escapeHtml(playlist.name)} <small>· ${count} ${count === 1 ? pageText[locale].one : pageText[locale].many}</small></summary>
     ${renderQueue(playlist.entries, embed, locale)}</details>`;
   }));
-  return htmlDocument(name, 'library', sections.join('\n'), await pagePolicy(page, locale), locale);
+  return htmlDocument(name, 'library', sections.join('\n'), await pagePolicy(page, locale), locale, branding);
 }
 
 function renderQueue(entries: Media[], embed: string, locale: PageLocale) {
@@ -130,7 +132,25 @@ function renderQueue(entries: Media[], embed: string, locale: PageLocale) {
     <ol aria-label="${text.queue}">${list}</ol>`;
 }
 
-function htmlDocument(name: string, subject: 'playlist' | 'library', content: string, policy: string, locale: PageLocale) {
+// Les valeurs viennent de skinLook : uniquement des couleurs #rrggbb calculées, jamais du texte de l'auteur.
+function skinStyle(branding?: Branding) {
+  const look = skinLook(branding, 'dark');
+  if (!look) return '';
+  const token = (name: string) => look.tokens['--mof-' + name];
+  const accent = `.brand,a{color:${token('accent')}}button,button[aria-current]{background:${token('accent')};color:${token('accent-ink')}}`;
+  if (!look.theme) return '\n    ' + accent;
+  const gradient = look.effect === 'plain' ? 'none' : look.effect === 'gradient'
+    ? `linear-gradient(160deg,${token('background')},${token('skin-tint')})`
+    : `radial-gradient(60% 40rem at 50% -8rem,${token('skin-tint')},${token('background')} 70%)`;
+  return `
+    :root{color-scheme:${look.theme};background:${token('background')};color:${token('text')}}
+    body{min-height:100vh;background:${gradient} no-repeat}
+    .muted,summary small{color:${token('text-muted')}}details.playlist,li{border-color:${token('border')}}
+    a:focus-visible,button:focus-visible,summary:focus-visible{outline-color:${token('focus')}}
+    ${accent}`;
+}
+
+function htmlDocument(name: string, subject: 'playlist' | 'library', content: string, policy: string, locale: PageLocale, branding?: Branding) {
   const title = escapeHtml(name);
   const text = pageText[locale];
   return new Blob([`<!doctype html>
@@ -156,7 +176,7 @@ function htmlDocument(name: string, subject: 'playlist' | 'library', content: st
     audio,video,iframe{display:block;width:100%;margin-top:1rem}
     video,iframe{background:#0d1014;border:0;border-radius:.45rem}
     video{max-height:70vh}iframe{height:clamp(32rem,75vh,48rem)}
-    #status:empty,#stage:empty{display:none}
+    #status:empty,#stage:empty{display:none}${skinStyle(branding)}
   </style>
 </head>
 <body>

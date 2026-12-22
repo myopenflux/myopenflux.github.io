@@ -54,28 +54,52 @@ async function setup(page: Page, restricted = false) {
   await page.goto('/#/');
 }
 
+// Choix visibles (pastilles) : un clic sur l'option du groupe nommé.
+async function choose(scope: Page | Locator, group: string, option: string) {
+  // On clique sur la pastille visible, comme un utilisateur : Playwright attend alors que la page soit stable.
+  const chips = scope.getByRole('group', { name: group, exact: true });
+  const radio = chips.getByRole('radio', { name: option, exact: true });
+  await chips.locator('label').filter({ has: chips.page().getByRole('radio', { name: option, exact: true }) }).click();
+  await expect(radio).toBeChecked();
+}
+
 async function add(page: Page, url: string, title: string, kind = 'audio') {
   await page.getByLabel('Lien du média').fill(url);
   await page.getByLabel('Titre facultatif').fill(title);
-  const directKind = page.getByLabel('Type de lien direct');
-  if (await directKind.isVisible()) await directKind.selectOption(kind);
+  if (await page.getByRole('group', { name: 'Type de lien direct' }).isVisible()) await choose(page, 'Type de lien direct', kind === 'audio' ? 'Audio' : 'Vidéo');
   await page.getByRole('button', { name: 'Ajouter à la file' }).click();
 }
 
 // On narrow screens, Settings sits in the "Plus" menu of the bottom dock.
-async function openPlaybackOptions(page: Page) {
-  if (!(await page.getByLabel('Répétition').isVisible())) await page.getByText('Options de lecture').click();
+async function setAutoNext(page: Page, on: boolean) {
+  const button = page.getByRole('button', { name: 'Enchaîner automatiquement', exact: true });
+  if ((await button.getAttribute('aria-pressed')) !== String(on)) await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', String(on));
 }
+
+// Sur téléphone, « Favori » et « Retirer » d'une ligne de la file sont dans son menu « ⋯ ».
+async function rowAction(page: Page, title: string, button: string, menuItem: string) {
+  const direct = page.getByRole('button', { name: button, exact: true });
+  const menu = page.locator('.queue .item-menu').filter({ has: page.getByLabel('Actions : ' + title, { exact: true }) });
+  await expect(menu).toBeVisible();
+  if (await direct.isVisible()) return direct.click();
+  await menu.locator('summary').click();
+  await menu.getByRole('button', { name: menuItem, exact: true }).click();
+}
+const addFavorite = (page: Page, title: string) => rowAction(page, title, 'Favori : ' + title, 'Ajouter aux favoris');
+const removeFromQueue = (page: Page, title: string) => rowAction(page, title, `Retirer ${title} de la file`, 'Retirer de la file');
+// L'étoile n'est affichée que sur grand écran ; son état reste lisible dans le document.
+const favoriteStar = (page: Page, title: string) => page.locator(`button[aria-label="Favori : ${title}"]`);
 
 // Pendant la création, les listes du bas sont masquées : on referme le parcours quand un test en a besoin.
 async function closeStudio(page: Page) {
-  const done = page.getByRole('button', { name: 'Terminer', exact: true });
-  await page.getByRole('button', { name: /^(Terminer|Sauvegarder ou restaurer|Publier la playlist .*)$/ }).first().waitFor();
-  if (await done.isVisible()) await done.click();
+  const back = page.getByRole('button', { name: 'Revenir à la lecture', exact: true });
+  await page.getByRole('button', { name: /^(Revenir à la lecture|Sauvegarder ou restaurer|Publier la playlist .*)$/ }).first().waitFor();
+  if (await back.isVisible()) await back.click();
 }
 
 async function openPlaylistAppearance(page: Page) {
-  if (!(await page.getByLabel('Couleur de la playlist').isVisible())) await page.getByText('Apparence de la playlist').click();
+  if (!(await page.getByRole('group', { name: 'Couleur de la playlist' }).isVisible())) await page.getByText('Apparence de la playlist').click();
 }
 
 async function openSettings(page: Page) {
@@ -150,7 +174,7 @@ test('propose la source et le média suivant si YouTube refuse le lecteur intég
   await page.getByRole('button', { name: 'Lire', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('désactivé la lecture intégrée');
   await expect(page.getByRole('link', { name: 'Ouvrir à la source' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=abcdefghijk');
-  await page.getByRole('checkbox', { name: 'Enchaîner automatiquement' }).uncheck();
+  await setAutoNext(page, false);
   await page.getByRole('button', { name: 'Suivant', exact: true }).click();
   await expect(page.locator('audio')).toHaveAttribute('src', 'https://media.example.test/next.wav');
   await expect(page.getByRole('status')).toHaveText('Média terminé.');
@@ -200,7 +224,7 @@ test('rouvre hors ligne une playlist nommée avec les fichiers locaux et leur or
     name: 'piste.wav', mimeType: 'audio/wav', buffer: silentWav(),
   });
   await add(page, 'https://youtu.be/abcdefghijk', 'Vidéo suivante');
-  await page.getByRole('checkbox', { name: 'Enchaîner automatiquement' }).uncheck();
+  await setAutoNext(page, false);
   await page.getByLabel('Nom de la playlist').fill('Ma playlist');
   await page.getByRole('button', { name: 'Enregistrer la playlist', exact: true }).click();
   await expect(page.getByText('Playlist enregistrée.')).toBeVisible();
@@ -210,7 +234,7 @@ test('rouvre hors ligne une playlist nommée avec les fichiers locaux et leur or
   await context.setOffline(true);
   await page.reload();
   await page.getByRole('button', { name: 'Ma playlist 2 médias' }).click();
-  await expect(page.getByRole('checkbox', { name: 'Enchaîner automatiquement' })).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Enchaîner automatiquement' })).toHaveAttribute('aria-pressed', 'false');
   const items = page.getByRole('list', { name: '' }).filter({ has: page.getByRole('button', { name: 'piste.wav Fichier local' }) });
   await expect(items.getByRole('listitem').nth(0)).toContainText('piste.wav');
   await expect(items.getByRole('listitem').nth(1)).toContainText('Vidéo suivante');
@@ -227,7 +251,7 @@ test('met à jour, copie et supprime des playlists indépendantes', async ({ pag
   await name.fill('Originale');
   await page.getByRole('button', { name: 'Enregistrer la playlist', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Originale 2 médias' })).toBeVisible();
-  await page.getByRole('button', { name: 'Retirer Premier audio de la file' }).click();
+  await removeFromQueue(page, 'Premier audio');
   await page.getByRole('button', { name: 'Mettre à jour la playlist' }).click();
   await expect(page.getByRole('button', { name: 'Originale 1 média' })).toBeVisible();
 
@@ -386,7 +410,6 @@ test('publie l’identité visuelle d’une playlist et la refuse si une adresse
   await add(page, 'https://media.example.test/marque.wav', 'Piste de marque');
   await page.getByLabel('Nom de la playlist').fill('Ma marque');
   await openPlaylistAppearance(page);
-  await page.getByText('Identité visuelle partagée').click();
   await page.getByLabel('Adresse du logo').fill('http://brand.example.test/logo.png');
   await page.getByRole('button', { name: 'Enregistrer la playlist', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('HTTPS');
@@ -418,7 +441,6 @@ test('publie l’identité visuelle d’une médiathèque et l’affiche chez le
   await page.getByLabel('Nom de la médiathèque').fill('Studio Marée');
   await page.getByText('Apparence et description').click();
   const form = page.locator('.library-form');
-  await form.getByText('Identité visuelle partagée').click();
   await form.getByLabel('Couleur d’accent').fill('#a02040');
   await form.getByLabel('Adresse du logo').fill('https://brand.example.test/maree.png');
   await page.getByRole('button', { name: 'Créer la médiathèque' }).click();
@@ -564,7 +586,7 @@ test('prévisualise et importe une M3U8 sans perdre l’ordre ni les répétitio
   await expect(dialog.getByText('Lignes concernées · 6')).toBeVisible();
   expect(requests).toEqual([]);
   await dialog.getByLabel('Nom de la playlist importée').fill('Journal importé');
-  await dialog.getByLabel('Médiathèque de destination').selectOption({ label: 'Archives audio' });
+  await choose(dialog, 'Médiathèque de destination', 'Archives audio');
   await dialog.getByRole('button', { name: 'Enregistrer la playlist importée' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Journal importé 2 médias' })).toBeVisible();
@@ -631,8 +653,9 @@ test('lit une vidéo PeerTube sur place après un clic, sans contacter l’insta
 test('répète le média en cours quand la répétition est activée', async ({ page }) => {
   await setup(page);
   await add(page, 'https://media.example.test/loop.wav', 'Boucle');
-  await openPlaybackOptions(page);
-  await page.getByLabel('Répétition').selectOption('one');
+  await page.getByRole('button', { name: 'Répétition désactivée' }).click();
+  await page.getByRole('button', { name: 'Répéter la file' }).click();
+  await expect(page.getByRole('button', { name: 'Répéter ce média' })).toBeVisible();
   await page.getByRole('button', { name: 'Lire', exact: true }).click();
   await expect(page.locator('audio')).toHaveCount(1);
   await page.locator('audio').evaluate(audio => { audio.dataset.firstPass = 'yes'; });
@@ -646,9 +669,8 @@ test('mélange la file sans toucher au média en cours', async ({ page }) => {
   for (const name of ['A', 'B', 'C', 'D']) await add(page, `https://media.example.test/${name}.wav`, name);
   const queue = page.getByRole('region', { name: 'File de lecture' });
   const order = () => queue.getByRole('listitem').evaluateAll(
-    items => items.map(item => item.querySelector(':scope > button span')?.textContent ?? ''));
+    items => items.map(item => item.querySelector(':scope > button strong')?.textContent ?? ''));
   await expect.poll(order).toEqual(['A', 'B', 'C', 'D']);
-  await openPlaybackOptions(page);
   await page.getByRole('button', { name: 'Mélanger la file' }).click();
   await expect.poll(order).toEqual(['A', 'C', 'D', 'B']);
   await expect(queue.getByRole('button', { name: /^A /, exact: false }).first()).toHaveAttribute('aria-current', 'true');
@@ -693,12 +715,13 @@ test('met la lecture en pause à l’échéance du minuteur d’arrêt', async (
   await page.clock.install();
   await setup(page);
   await add(page, 'https://media.example.test/long.wav', 'Longue piste');
-  await openPlaybackOptions(page);
-  await page.getByLabel('Minuteur d’arrêt').selectOption('15');
+  await page.getByRole('button', { name: 'Minuteur d’arrêt', exact: true }).click();
+  await page.getByRole('button', { name: '15 min', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Minuteur d’arrêt : 15 min' })).toBeFocused();
   await expect(page.getByText(/La lecture se mettra en pause à/)).toBeVisible();
   await page.clock.fastForward('15:01');
   await expect(page.getByText('Minuteur terminé : la lecture est en pause.')).toBeVisible();
-  await expect(page.getByLabel('Minuteur d’arrêt')).toHaveValue('0');
+  await expect(page.getByRole('button', { name: 'Minuteur d’arrêt', exact: true })).toBeVisible();
 });
 
 test('importe un flux RSS par lien et explique un blocage CORS', async ({ page }) => {
@@ -1201,10 +1224,10 @@ test('conserve séparément un favori et un vote personnel sur une playlist publ
     route.fulfill({ contentType: 'audio/wav', body: silentWav() }),
   );
   await page.goto('/#/open?' + new URLSearchParams({ src: address }));
-  const star = page.getByRole('button', { name: 'Favori : ' + entry.title, exact: true });
-  await star.click();
+  const star = favoriteStar(page, entry.title);
+  await addFavorite(page, entry.title);
   await expect(star).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('checkbox', { name: 'Enchaîner automatiquement' }).uncheck();
+  await setAutoNext(page, false);
   await page.getByRole('button', { name: entry.title + ' Audio direct', exact: true }).click();
   const votes = page.getByRole('group', { name: 'Vote personnel' });
   const like = votes.getByRole('button', { name: 'J’aime', exact: true });
@@ -1218,7 +1241,7 @@ test('conserve séparément un favori et un vote personnel sur une playlist publ
 
   await page.reload();
   await expect(star).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('checkbox', { name: 'Enchaîner automatiquement' }).uncheck();
+  await setAutoNext(page, false);
   await page.getByRole('button', { name: entry.title + ' Audio direct', exact: true }).click();
   await expect(dislike).toHaveAttribute('aria-pressed', 'true');
   await dislike.click();
@@ -1236,8 +1259,8 @@ test('conserve séparément un favori et un vote personnel sur une playlist publ
 test('la sauvegarde MOF d’une playlist ne divulgue pas les préférences', async ({ page }) => {
   await setup(page);
   await add(page, 'https://media.example.test/first.wav', 'Audio de test');
-  const star = page.getByRole('button', { name: 'Favori : Audio de test', exact: true });
-  await star.click();
+  const star = favoriteStar(page, 'Audio de test');
+  await addFavorite(page, 'Audio de test');
   await expect(star).toHaveAttribute('aria-pressed', 'true');
   const like = page.getByRole('button', { name: 'J’aime', exact: true });
   await like.click();
@@ -1281,7 +1304,7 @@ test('organise une playlist au clavier et par glisser-déposer puis publie les t
   await target.scrollIntoViewIfNeeded();
   const bounds = await target.boundingBox();
   if (!bounds) throw new Error('Ligne cible du Studio introuvable.');
-  await rows.first().locator('[draggable=true]').dragTo(target, {
+  await rows.first().locator('.row-grip').dragTo(target, {
     targetPosition: { x: 14, y: bounds.height - 4 },
   });
   await expect(studio.getByRole('textbox', { name: 'Titre du média 1', exact: true })).toHaveValue('Troisième audio');
@@ -1291,7 +1314,7 @@ test('organise une playlist au clavier et par glisser-déposer puis publie les t
 
   const publish = page.getByRole('button', { name: 'Publier la playlist Studio test' });
   await expect(page.getByText('Modifications non enregistrées.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Terminer', exact: true }).click();
+  await page.getByRole('button', { name: 'Revenir à la lecture', exact: true }).click();
   await expect(publish).toBeDisabled();
   await page.getByRole('button', { name: 'Mettre à jour la playlist' }).click();
   await expect(publish).toBeEnabled();
@@ -1400,7 +1423,8 @@ test('classe une playlist dans une médiathèque sans modifier son fichier publi
   await page.getByRole('button', { name: 'Créer la médiathèque' }).click();
   await expect(page.getByRole('button', { name: 'Veille 0 playlists', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Général 1 playlist', exact: true }).click();
-  await page.getByLabel('Médiathèque de Sélection du jour').selectOption({ label: 'Veille' });
+  await page.getByRole('button', { name: 'Plus d’actions pour Sélection du jour' }).click();
+  await page.getByRole('menuitem', { name: 'Déplacer Sélection du jour vers « Veille »' }).click();
   await expect(page.getByRole('button', { name: 'Sélection du jour 1 média', exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Veille 1 playlist', exact: true }).click();
@@ -1414,7 +1438,8 @@ test('classe une playlist dans une médiathèque sans modifier son fichier publi
   await page.reload();
   await page.getByRole('button', { name: 'Veille active 1 playlist', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sélection du jour 1 média', exact: true })).toBeVisible();
-  await page.getByLabel('Médiathèque de Sélection du jour').selectOption({ label: 'Général' });
+  await page.getByRole('button', { name: 'Plus d’actions pour Sélection du jour' }).click();
+  await page.getByRole('menuitem', { name: 'Déplacer Sélection du jour vers « Général »' }).click();
   await page.getByRole('button', { name: 'Supprimer la médiathèque vide' }).click();
   await expect(page.getByRole('button', { name: /Veille active/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sélection du jour 1 média', exact: true })).toBeVisible();
@@ -1460,8 +1485,8 @@ test('intègre une playlist sur un autre domaine et recharge la version publiée
   });
   await page.goto('/#/open?' + new URLSearchParams({ src: address }));
   await page.getByText('Intégrer sur un site', { exact: true }).click();
-  await page.getByLabel('Format', { exact: true }).selectOption('gallery');
-  await page.getByLabel('Thème', { exact: true }).selectOption('light');
+  await choose(page, 'Format', 'Galerie');
+  await choose(page, 'Thème', 'Clair');
   await page.getByLabel('Hauteur (px)', { exact: true }).fill('610');
   await page.getByRole('checkbox', { name: 'Afficher Précédent et Suivant' }).uncheck();
   await page.getByRole('checkbox', { name: 'Enchaîner les médias' }).uncheck();
@@ -1501,7 +1526,7 @@ test('intègre une playlist sur un autre domaine et recharge la version publiée
   await expect(embed.getByRole('heading', { name: 'Découvertes en ligne' })).toBeVisible();
   await expect(embed.getByRole('link', { name: 'MyOpenFlux', exact: true })).toHaveAttribute('href', /\/#\/open\?src=/);
 
-  await page.getByLabel('Type d’intégration').selectOption('component');
+  await choose(page, 'Type d’intégration', 'Composant JavaScript');
   const component = await page.getByLabel('Code du composant').inputValue();
   expect(component).toContain('/myopenflux-embed.js');
   const componentHost = await context.newPage();
@@ -1541,8 +1566,8 @@ test('sauvegarde l’espace avec son audio local et restaure par fusion ou rempl
   await page.getByLabel('Fichier audio ou vidéo').setInputFiles({
     name: 'récit.wav', mimeType: 'audio/wav', buffer: silentWav(),
   });
-  const favorite = page.getByRole('button', { name: 'Favori : récit.wav', exact: true });
-  await favorite.click();
+  const favorite = favoriteStar(page, 'récit.wav');
+  await addFavorite(page, 'récit.wav');
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   await (await laterButton(page, 'récit.wav')).click();
   await page.getByRole('button', { name: 'J’aime', exact: true }).click();
@@ -1646,12 +1671,12 @@ test('la fusion d’une sauvegarde propose de garder les deux versions d’une p
     await page.getByLabel('Fichier de sauvegarde').setInputFiles({ name: 'espace.mof-backup', mimeType: 'application/octet-stream', buffer });
     const group = page.getByRole('group', { name: /existe déjà avec un contenu différent/ });
     await expect(group).toBeVisible();
-    if (choice) await group.getByRole('combobox').selectOption(choice);
+    if (choice) await group.getByRole('radio', { name: choice, exact: true }).check({ force: true });
     await page.getByRole('button', { name: 'Fusionner' }).click();
     await expect(page.getByText('Sauvegarde fusionnée.')).toBeVisible();
   }
 
-  await merge('keep-local');
+  await merge('Garder celle d’ici');
   await expect(page.getByRole('button', { name: /^Souvenirs \(sauvegarde\)/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Souvenirs 2 médias', exact: true })).toBeVisible();
 
@@ -1659,7 +1684,7 @@ test('la fusion d’une sauvegarde propose de garder les deux versions d’une p
   await expect(page.getByRole('button', { name: 'Souvenirs (sauvegarde) 1 média', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Souvenirs 2 médias', exact: true })).toBeVisible();
 
-  await merge('use-backup');
+  await merge('Remplacer par celle de la sauvegarde');
   await expect(page.getByRole('button', { name: 'Souvenirs 1 média', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Souvenirs 2 médias', exact: true })).toHaveCount(0);
 });
@@ -1704,7 +1729,7 @@ test('Explorer limite la liste, propose mosaïque ou liste, tri et pochettes de 
   await expect(playlist.locator('.cover-grid .thumb')).toHaveCount(4);
   await expect(explorer.locator('.media-card .thumb').first()).toBeVisible();
 
-  await explorer.getByLabel('Trier').selectOption('title');
+  await explorer.getByRole('button', { name: 'Trier de A à Z' }).click();
   await expect(cards.first()).toContainText('Titre 01');
 
   await explorer.getByRole('button', { name: 'Liste' }).click();
@@ -1867,9 +1892,9 @@ test('migre le catalogue et réutilise un média sans modifier les occurrences e
   await page.getByRole('button', { name: 'Publier la playlist Réutilisation' }).click();
   const publication = page.getByRole('region', { name: 'Publier « Réutilisation »' });
   await expect(publication.getByText('Note du catalogue à conserver en privé')).toHaveCount(0);
-  await catalog.getByRole('checkbox', { name: 'Médias archivés' }).check();
+  await catalog.getByRole('button', { name: 'Médias archivés' }).click();
   await catalog.getByRole('button', { name: 'Restaurer : Son édité' }).click();
-  await catalog.getByRole('checkbox', { name: 'Médias archivés' }).uncheck();
+  await catalog.getByRole('button', { name: 'Médias archivés' }).click();
   await expect(catalog.getByRole('button', { name: 'Ajouter à la file : Son édité' })).toBeVisible();
 });
 
@@ -1889,7 +1914,7 @@ test('personnalise la couverture d’une médiathèque et la retrouve après res
   await page.getByText('Apparence et description', { exact: true }).click();
   await page.getByLabel('Description de la médiathèque').fill('Musiques et récits de voyage');
   await page.getByLabel('Crédit ou signature').fill('Sélection personnelle');
-  await page.getByLabel('Couleur de la médiathèque').selectOption({ label: 'Océan' });
+  await choose(page, 'Couleur de la médiathèque', 'Océan');
   await page.getByLabel('Image de couverture').setInputFiles({
     name: 'cassée.png', mimeType: 'image/png', buffer: Buffer.from('pas une image'),
   });
@@ -2098,7 +2123,8 @@ test('compose une playlist dans le Studio à deux volets et conserve le brouillo
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileCatalog = await catalog.boundingBox();
   const mobilePlaylist = await playlist.boundingBox();
-  expect(mobilePlaylist!.y).toBeGreaterThanOrEqual(mobileCatalog!.y + mobileCatalog!.height);
+  // Sur téléphone, la playlist à organiser passe avant le catalogue.
+  expect(mobileCatalog!.y).toBeGreaterThanOrEqual(mobilePlaylist!.y + mobilePlaylist!.height);
   expect(mobilePlaylist!.x).toBe(mobileCatalog!.x);
   await catalog.getByRole('searchbox').fill('deuxieme');
   await expect(catalog.getByRole('button', { name: 'Insérer : Premier média' })).toHaveCount(0);
@@ -2133,7 +2159,7 @@ test('compose une playlist dans le Studio à deux volets et conserve le brouillo
   await page.getByRole('button', { name: /3\. Enregistrer/ }).click();
   await playlist.getByRole('button', { name: 'Enregistrer la playlist', exact: true }).click();
   await expect(playlist.getByText('Playlist enregistrée.')).toBeVisible();
-  await page.getByRole('button', { name: 'Terminer', exact: true }).click();
+  await page.getByRole('button', { name: 'Revenir à la lecture', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Compilation Studio 4 médias' })).toBeVisible();
   await expect(page.getByLabel('Nom de la playlist')).toHaveValue('Compilation Studio');
 });
@@ -2247,7 +2273,7 @@ test('ouvre un fichier Drive à la demande et conserve le lien dans une playlist
   });
   await input.fill('https://drive.google.com/open?id=file-id&resourcekey=0-public&usp=sharing');
   await page.getByLabel('Titre facultatif').fill('Piste Drive');
-  await page.getByLabel('Type de fichier Drive').selectOption('audio');
+  await choose(page, 'Type de fichier Drive', 'Audio');
   await page.getByRole('button', { name: 'Ajouter à la file' }).click();
   await add(page, 'https://media.example.test/apres-drive.wav', 'Audio suivant');
   const open = page.getByRole('button', { name: 'Afficher le lecteur Drive' });
@@ -2323,7 +2349,7 @@ test('explore et filtre ses collections sans interrompre la session du lecteur',
   await page.getByLabel('Nom de la médiathèque').fill('Voyages');
   await page.getByRole('button', { name: 'Créer la médiathèque' }).click();
   await add(page, 'https://media.example.test/voyages.wav', 'Récit de voyage');
-  await page.getByRole('button', { name: 'Favori : Récit de voyage' }).click();
+  await addFavorite(page, 'Récit de voyage');
   await page.getByLabel('Nom de la playlist').fill('Escales');
   await page.getByRole('button', { name: 'Enregistrer la playlist', exact: true }).click();
   await expect(page.getByText('Playlist enregistrée.')).toBeVisible();
@@ -2334,7 +2360,7 @@ test('explore et filtre ses collections sans interrompre la session du lecteur',
   const explorer = page.getByRole('region', { name: 'Explorer' });
   await explorer.getByRole('searchbox').fill('recit');
   await openFilters(explorer);
-  await explorer.getByRole('combobox', { name: 'Médiathèque', exact: true }).selectOption({ label: 'Voyages' });
+  await choose(explorer, 'Médiathèque', 'Voyages');
   await explorer.getByRole('group', { name: 'Type de média', exact: true }).getByText('Vidéo', { exact: true }).click();
   await expect(explorer.getByText('Aucun résultat pour cette recherche.')).toBeVisible();
   await explorer.getByRole('group', { name: 'Type de média', exact: true }).getByText('Audio', { exact: true }).click();
@@ -2367,8 +2393,8 @@ test('recalcule une playlist intelligente à partir des favoris et restaure ses 
   await add(page, 'https://media.example.test/voyage-a.wav', 'Voyage sonore');
   await add(page, 'https://media.example.test/voyage-b.wav', 'Voyage en mer');
   await add(page, 'https://media.example.test/voyage.mp4', 'Voyage en images', 'video');
-  const firstFavorite = page.getByRole('button', { name: 'Favori : Voyage sonore', exact: true });
-  await firstFavorite.click();
+  const firstFavorite = favoriteStar(page, 'Voyage sonore');
+  await addFavorite(page, 'Voyage sonore');
   await expect(firstFavorite).toHaveAttribute('aria-pressed', 'true');
 
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
@@ -2387,8 +2413,8 @@ test('recalcule une playlist intelligente à partir des favoris et restaure ses 
   await expect(library.getByRole('link', { name: 'Escales automatiques 1 média', exact: true })).toBeVisible();
 
   await nav.getByRole('link', { name: 'Créer' }).click();
-  const secondFavorite = page.getByRole('button', { name: 'Favori : Voyage en mer', exact: true });
-  await secondFavorite.click();
+  const secondFavorite = favoriteStar(page, 'Voyage en mer');
+  await addFavorite(page, 'Voyage en mer');
   await expect(secondFavorite).toHaveAttribute('aria-pressed', 'true');
   await nav.getByRole('link', { name: 'Ma bibliothèque' }).click();
   await expect(library.getByRole('link', { name: 'Escales automatiques 2 médias', exact: true })).toBeVisible();
@@ -2432,7 +2458,7 @@ test('reprend un fichier à sa dernière position et restaure son historique dep
     name: 'longue-écoute.wav', mimeType: 'audio/wav', buffer: silentWav(45),
   });
   await add(page, 'https://media.example.test/non-vu.wav', 'Pas encore écouté');
-  await page.getByRole('checkbox', { name: 'Enchaîner automatiquement' }).uncheck();
+  await setAutoNext(page, false);
   await page.getByRole('button', { name: 'Lire', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await page.locator('audio').evaluate(audio => { (audio as HTMLAudioElement).currentTime = 18.2; });
@@ -2447,11 +2473,10 @@ test('reprend un fichier à sa dernière position et restaure son historique dep
   await nav.getByRole('link', { name: 'Explorer' }).click();
   const explorer = page.getByRole('region', { name: 'Explorer' });
   await openFilters(explorer);
-  const state = explorer.getByRole('combobox', { name: 'État de lecture' });
-  await state.selectOption({ label: 'À terminer' });
+  await choose(explorer, 'État de lecture', 'À terminer');
   await expect(explorer.getByRole('button', { name: 'longue-écoute.wav Fichier local' })).toBeVisible();
   await expect(explorer.getByRole('button', { name: 'Pas encore écouté Audio direct' })).toHaveCount(0);
-  await state.selectOption({ label: 'Non vus ou non écoutés' });
+  await choose(explorer, 'État de lecture', 'Non vus ou non écoutés');
   await expect(explorer.getByRole('button', { name: 'Pas encore écouté Audio direct' })).toBeVisible();
   await expect(explorer.getByRole('button', { name: 'longue-écoute.wav Fichier local' })).toHaveCount(0);
 
@@ -2550,7 +2575,7 @@ test('conserve le thème et le choix de passer les médias indisponibles sans en
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
   await openSettings(page);
   const settings = page.getByRole('region', { name: 'Paramètres', exact: true });
-  await settings.getByRole('combobox', { name: 'Thème' }).selectOption({ label: 'Clair' });
+  await choose(settings, 'Thème', 'Clair');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('.workspace-logo-light')).toBeVisible();
   // Emulated mobile Chromium can drop a click that follows Playwright's own scroll; scroll first.
@@ -2675,7 +2700,7 @@ test('partage, exporte en HTML et suit une médiathèque publique', async ({ bro
     await viewer.goto(await linkField.inputValue());
     await expect(viewer.getByRole('heading', { name: 'Voyages publics', exact: true })).toBeVisible();
     await viewer.getByRole('button', { name: 'Montagne 2 médias', exact: true }).click();
-    await viewer.getByRole('button', { name: 'Balade en montagne', exact: true }).click();
+    await viewer.getByRole('button', { name: 'Balade en montagne Audio direct', exact: true }).click();
     await expect(viewer.locator('audio')).toHaveAttribute('src', 'https://media.example.test/montagne.wav');
     await viewer.getByRole('button', { name: 'Suivre', exact: true }).click();
     await expect(viewer.getByRole('button', { name: 'Ne plus suivre', exact: true })).toBeVisible();
@@ -2770,7 +2795,7 @@ test('« Effacer toutes mes données » supprime playlists, réglages et stockag
   await expect(page.getByText('Playlist enregistrée.')).toBeVisible();
 
   await page.goto('/#/parametres');
-  await page.getByRole('combobox', { name: 'Thème' }).selectOption('light'); // un réglage à effacer aussi
+  await choose(page, 'Thème', 'Clair'); // un réglage à effacer aussi
   // Un refus de confirmation ne supprime rien.
   page.once('dialog', dialog => void dialog.dismiss());
   await page.getByRole('button', { name: 'Effacer toutes mes données' }).click();
@@ -2808,9 +2833,97 @@ test('Partager propose un fichier ou un lien depuis une seule feuille', async ({
   await expect(sheet).toBeHidden();
 });
 
+async function savePlaylistAs(page: Page, name: string, copy = false) {
+  await page.getByLabel('Nom de la playlist', { exact: true }).fill(name);
+  await page.getByRole('button', { name: copy ? 'Enregistrer une copie' : 'Enregistrer la playlist', exact: true }).click();
+  await expect(page.getByText('Playlist enregistrée.')).toBeVisible();
+}
+
+test('partage une médiathèque par un seul lien, avec les playlists choisies', async ({ browser, page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: 'Nouvelle médiathèque' }).click();
+  await page.getByLabel('Nom de la médiathèque').fill('Studio Marée');
+  await page.getByRole('button', { name: 'Créer la médiathèque' }).click();
+  await expect(page.getByText('Médiathèque créée.')).toBeVisible();
+  await add(page, 'https://media.example.test/maree.wav', 'Piste marée');
+  await savePlaylistAs(page, 'Marée haute');
+  await add(page, 'https://youtu.be/abcdefghijk', 'Vidéo du large');
+  await savePlaylistAs(page, 'Grand large', true);
+  await page.getByLabel('Fichier audio ou vidéo').setInputFiles({ name: 'prive.wav', mimeType: 'audio/wav', buffer: silentWav() });
+  await savePlaylistAs(page, 'Brouillons', true);
+
+  await page.goto('/#/partager');
+  await page.getByRole('button', { name: 'Partager la médiathèque Studio Marée' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Partager « Studio Marée »' });
+  await expect(sheet.getByText('1 média ne sera pas partagé')).toBeVisible();
+  await sheet.getByRole('checkbox', { name: /Brouillons/ }).uncheck();
+  await expect(sheet.getByText('1 média ne sera pas partagé')).toHaveCount(0);
+
+  // Personnaliser depuis la feuille, puis retour direct au partage.
+  await sheet.getByRole('link', { name: 'Couleur, logo et fond' }).click();
+  const form = page.locator('.library-form');
+  await page.route('https://brand.example.test/**', route => route.request().url().endsWith('.png')
+    ? route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>' }) : route.fulfill({ contentType: 'text/html', body: '<p>page' }));
+  await form.getByLabel('Adresse du logo').fill('https://brand.example.test/page');
+  await expect(form.getByText(/Aucune image à cette adresse/)).toBeVisible();
+  await form.getByLabel('Adresse du logo').fill('https://brand.example.test/logo.png');
+  await expect(form.getByText('Image trouvée')).toBeVisible();
+  await form.getByLabel('Couleur d’accent').fill('#a02040');
+  await page.getByRole('button', { name: 'Enregistrer la médiathèque' }).click();
+
+  await sheet.getByRole('checkbox', { name: /Brouillons/ }).uncheck();
+  await sheet.getByRole('button', { name: 'Copier le lien' }).click();
+  const link = await sheet.getByLabel('Lien de la médiathèque').inputValue();
+  expect(link).toContain('/#/mediatheque?copie=');
+
+  const context = await browser.newContext();
+  const visitor = await context.newPage();
+  await setup(visitor);
+  const files: string[] = [];
+  visitor.on('request', request => { if (/\.mof|brand\.example/.test(request.url())) files.push(request.url()); });
+  await visitor.goto(link);
+  await expect(visitor.getByRole('heading', { name: 'Studio Marée' })).toBeVisible();
+  await expect(visitor.getByRole('button', { name: /Brouillons/ })).toHaveCount(0);
+  await expect(visitor.getByRole('note')).toContainText('personnalisé cette page');
+  expect(await visitor.evaluate(() => document.documentElement.style.getPropertyValue('--mof-accent'))).toBe('#a02040');
+  await visitor.getByRole('button', { name: /Grand large/ }).click();
+  await expect(visitor.getByRole('button', { name: 'Vidéo du large' })).toBeVisible();
+  expect(files).toEqual([]);
+  await visitor.getByRole('button', { name: 'Copier dans ma bibliothèque' }).click();
+  await expect(visitor.getByRole('link', { name: /Ouvrir « Studio Marée/ })).toBeVisible();
+  await visitor.goto(link.slice(0, -40));
+  await visitor.reload();
+  await expect(visitor.getByRole('alert')).toContainText('incomplet');
+  await context.close();
+});
+
+test('une médiathèque trop longue pour un lien explique quoi faire', async ({ page }) => {
+  await setup(page);
+  await add(page, 'https://media.example.test/court.wav', 'Audio court');
+  await savePlaylistAs(page, 'Courte');
+  const noise = (seed: number) => Array.from({ length: 600 }, (_, index) => (((index + seed) * 2654435761) >>> 0).toString(36)).join('').slice(0, 3900);
+  for (const seed of [1, 7000, 14000]) await add(page, `https://media.example.test/large-${seed}.wav?version=` + noise(seed), `Audio ${seed}`);
+  await savePlaylistAs(page, 'Longue', true);
+  await page.goto('/#/partager');
+  await page.getByRole('button', { name: 'Partager la médiathèque Général' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Partager « Général »' });
+  await expect(sheet.getByText(/Trop de médias pour un seul lien/)).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Copier le lien' })).toBeDisabled();
+  await sheet.getByRole('checkbox', { name: /Longue/ }).uncheck();
+  await expect(sheet.getByRole('button', { name: 'Copier le lien' })).toBeEnabled();
+  await sheet.getByRole('checkbox', { name: /Longue/ }).check();
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'Télécharger la page web' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.html$/);
+});
+
 test('la vidéo se détache en petite fenêtre quand le lecteur sort de l’écran', async ({ page }) => {
   await setup(page);
   await page.route('https://media.example.test/**', route => route.abort());
+  // Le film reste en chargement jusqu'à ce que le test le fasse échouer.
+  let failFilm = () => {};
+  const filmFails = new Promise<void>(resolve => { failFilm = resolve; });
+  await page.route('https://media.example.test/film.mp4', async route => { await filmFails; await route.abort(); });
   for (let index = 1; index <= 24; index++) {
     await add(page, `https://media.example.test/son-${index}.wav`, `Son ${index}`);
   }
@@ -2858,6 +2971,13 @@ test('la vidéo se détache en petite fenêtre quand le lecteur sort de l’écr
   await expect(host.locator('video')).not.toHaveCSS('position', 'fixed');
   // Le même élément vidéo est resté en place : la lecture n'est ni rechargée ni interrompue.
   expect(await host.locator('video').evaluate(video => (video as HTMLVideoElement & { mark?: number }).mark)).toBe(1);
+
+  // Un média en échec ne flotte plus : sa fenêtre cacherait les boutons de la file.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(host).toHaveAttribute('data-floating', '');
+  failFilm();
+  await expect(host).not.toHaveAttribute('data-floating', '');
+  await expect(close).toBeHidden();
 });
 
 test('les actions de playlist sont des icônes nommées et les « i » n’expliquent que sur demande', async ({ page }) => {
@@ -2975,7 +3095,7 @@ test('une playlist garde la couleur choisie dans Explorer et après un rechargem
   await add(page, 'https://media.example.test/un.wav', 'Premier titre');
   await page.getByLabel('Nom de la playlist').fill('Teinte');
   await openPlaylistAppearance(page);
-  await page.getByLabel('Couleur de la playlist').selectOption({ label: 'Océan' });
+  await choose(page, 'Couleur de la playlist', 'Océan');
   await page.getByRole('button', { name: 'Enregistrer la playlist', exact: true }).click();
   await expect(page.getByText('Playlist enregistrée.')).toBeVisible();
   // Une fois enregistrée, la couleur ne compte plus comme une modification en attente.
@@ -2991,18 +3111,19 @@ test('une playlist garde la couleur choisie dans Explorer et après un rechargem
 test('un appui long sur une icône affiche son nom sans déclencher l’action', async ({ page }) => {
   await setup(page);
   await add(page, 'https://media.example.test/un.wav', 'Premier titre');
-  const remove = page.getByRole('button', { name: 'Retirer Premier titre de la file' });
-  await remove.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
-  await expect(remove.locator('.tip')).toHaveCSS('opacity', '1');
-  await remove.dispatchEvent('pointerup', { pointerType: 'touch', bubbles: true });
-  await remove.dispatchEvent('click');
+  const button = page.getByRole('button', { name: 'Enchaîner automatiquement', exact: true });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await button.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
+  await expect(button.locator('.tip')).toHaveCSS('opacity', '1');
+  await button.dispatchEvent('pointerup', { pointerType: 'touch', bubbles: true });
+  await button.dispatchEvent('click');
   // L'appui long affiche le nom sans déclencher l'action.
-  await expect(remove).toHaveCount(1);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
   // Un simple toucher, lui, déclenche bien l'action.
-  await remove.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
-  await remove.dispatchEvent('pointerup', { pointerType: 'touch', bubbles: true });
-  await remove.dispatchEvent('click');
-  await expect(remove).toHaveCount(0);
+  await button.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
+  await button.dispatchEvent('pointerup', { pointerType: 'touch', bubbles: true });
+  await button.dispatchEvent('click');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('le menu « ⋯ » d’un média ajoute à une playlist, lit ensuite et étiquette IA', async ({ page }) => {
@@ -3205,7 +3326,8 @@ test('une playlist intégrée à un site garde la couleur, le logo et le fond de
   await host.goto('https://publisher.example.test/cours');
   const embed = host.frameLocator('iframe[title="Playlist MyOpenFlux"]');
   await expect(embed.getByRole('heading', { name: 'Découvertes', exact: true })).toBeVisible();
-  await expect.poll(() => host.frames()[1]?.evaluate(() => document.documentElement.style.getPropertyValue('--mof-accent'))).toBe('#336699');
+  // Bleu éclairci juste assez pour rester lisible sur le thème sombre de l'intégration.
+  await expect.poll(() => host.frames()[1]?.evaluate(() => document.documentElement.style.getPropertyValue('--mof-accent'))).toBe('#638ab1');
   expect(requested).toEqual([]);
   await embed.getByRole('button', { name: 'Afficher le logo et le fond' }).click();
   await expect(embed.getByRole('img', { name: 'Logo de l’auteur' })).toBeVisible();
@@ -3224,4 +3346,90 @@ test('lit un fichier partagé depuis un serveur personnel (lien de téléchargem
   await page.getByLabel('Lien du média').fill('http://192.168.1.20/musique/titre.mp3');
   await page.getByRole('button', { name: 'Ajouter à la file' }).click();
   await expect(page.getByText('Saisis une URL HTTPS sans identifiant ni mot de passe.')).toBeVisible();
+});
+
+test('la file s’affiche en liste ou en mosaïque avec une miniature par média, et retient le choix', async ({ page }) => {
+  await setup(page);
+  await add(page, 'https://media.example.test/un.wav', 'Premier titre');
+  await add(page, 'https://youtu.be/abcdefghijk', 'Une vidéo');
+  const queue = page.locator('ol.queue');
+  await expect(queue).toHaveAttribute('data-view', 'list');
+  await expect(queue.locator('.queue-thumb .thumb')).toHaveCount(2);
+  // Sans accord, aucune image n'est demandée à YouTube : la vignette est dessinée sur place.
+  await expect(queue.locator('.thumb img')).toHaveCount(0);
+  await page.getByRole('group', { name: 'Affichage de la file' }).getByRole('button', { name: 'Mosaïque' }).click();
+  await expect(queue).toHaveAttribute('data-view', 'grid');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.reload();
+  // Un brouillon rouvre le parcours de création : on revient à la file.
+  await closeStudio(page);
+  await expect(queue).toHaveAttribute('data-view', 'grid');
+});
+
+test('après « Pas maintenant », une icône de la file repropose les aperçus', async ({ page }) => {
+  await setup(page);
+  await add(page, 'https://youtu.be/abcdefghijk', 'Une vidéo');
+  const prompt = page.getByRole('note').filter({ hasText: 'Afficher les aperçus des vidéos' });
+  await prompt.getByRole('button', { name: 'Pas maintenant' }).click();
+  await expect(prompt).toHaveCount(0);
+  await page.getByRole('button', { name: 'Afficher les aperçus des vidéos' }).click();
+  await expect(prompt).toBeVisible();
+});
+
+test('le minuteur d’arrêt continue pendant la création d’une playlist', async ({ page }) => {
+  await page.clock.install();
+  await setup(page);
+  await add(page, 'https://media.example.test/long.wav', 'Longue piste');
+  await page.getByRole('button', { name: 'Minuteur d’arrêt', exact: true }).click();
+  await page.getByRole('button', { name: '15 min', exact: true }).click();
+  await page.getByRole('button', { name: 'Organiser', exact: true }).click();
+  await closeStudio(page);
+  await expect(page.getByRole('button', { name: 'Minuteur d’arrêt : 15 min' })).toBeVisible();
+});
+
+test('la file se réorganise sur place, par la poignée ou au clavier, et un retrait s’annule', async ({ page }) => {
+  await setup(page);
+  for (const name of ['Un', 'Deux', 'Trois']) await add(page, `https://media.example.test/${name}.wav`, name);
+  const queue = page.getByRole('region', { name: 'File de lecture' });
+  const titles = queue.locator('.queue-text strong');
+  await expect(titles).toHaveText(['Un', 'Deux', 'Trois']);
+
+  await queue.getByRole('button', { name: 'Déplacer Trois', exact: true }).press('ArrowUp');
+  await expect(titles).toHaveText(['Un', 'Trois', 'Deux']);
+  await expect(queue.getByRole('button', { name: 'Déplacer Trois', exact: true })).toBeFocused();
+
+  const first = queue.locator('.queue > li').first();
+  await first.scrollIntoViewIfNeeded();
+  const box = (await first.boundingBox())!;
+  await queue.getByRole('button', { name: 'Déplacer Deux', exact: true }).dragTo(first, { targetPosition: { x: box.width / 2, y: 4 } });
+  await expect(titles).toHaveText(['Deux', 'Un', 'Trois']);
+
+  await removeFromQueue(page, 'Un');
+  await expect(titles).toHaveText(['Deux', 'Trois']);
+  await expect(page.getByText('« Un » retiré.')).toBeVisible();
+  await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
+  await expect(titles).toHaveText(['Deux', 'Un', 'Trois']);
+
+  // Le média en cours, retiré puis remis, retrouve aussi sa place.
+  await removeFromQueue(page, 'Deux');
+  await page.getByRole('button', { name: 'Rétablir', exact: true }).click();
+  await expect(titles).toHaveText(['Deux', 'Un', 'Trois']);
+});
+
+test('au doigt, la poignée déplace un média sans déclencher les gestes de la ligne', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Geste tactile.');
+  await setup(page);
+  for (const name of ['Un', 'Deux', 'Trois']) await add(page, `https://media.example.test/${name}.wav`, name);
+  const queue = page.getByRole('region', { name: 'File de lecture' });
+  const grip = queue.getByRole('button', { name: 'Déplacer Trois', exact: true });
+  await grip.scrollIntoViewIfNeeded();
+  const from = (await grip.boundingBox())!, to = (await queue.locator('.queue > li').first().boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const x = from.x + from.width / 2, y = from.y + from.height / 2;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let step = 1; step <= 6; step++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (to.y + 6 - y) * step / 6 }] });
+  await page.waitForTimeout(700); // au-delà de l'appui long : le menu « ⋯ » ne doit pas s'ouvrir
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(queue.locator('.queue-text strong')).toHaveText(['Trois', 'Un', 'Deux']);
+  await expect(queue.locator('.item-menu[open]')).toHaveCount(0);
 });

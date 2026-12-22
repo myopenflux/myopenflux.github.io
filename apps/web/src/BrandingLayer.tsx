@@ -1,37 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { skinLook } from '../../../packages/sharing/src/skin';
 import type { Branding } from '../../../packages/storage/src/library-identity';
-import { changeWorkspaceSettings, useWorkspaceSettings } from './workspace-settings';
+import { changeWorkspaceSettings, useWorkspaceSettings, type Theme } from './workspace-settings';
 import { t } from './i18n';
 
-const hex = /^#[0-9a-f]{6}$/i;
+const lightScheme = '(prefers-color-scheme: light)';
 
-// Encre lisible (sombre ou claire) sur la couleur d'accent choisie par l'auteur.
-function readableInk(color: string) {
-  const channel = (start: number) => {
-    const value = parseInt(color.slice(start, start + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-  return luminance > 0.4 ? '#1a0d08' : '#ffffff';
+function subscribeScheme(listener: () => void) {
+  const query = window.matchMedia(lightScheme);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
 }
 
-// Identité visuelle d'une playlist ou médiathèque partagée. La couleur s'applique toujours (aucune requête).
-// Le logo et le fond sont chargés depuis le site de l'auteur seulement si le destinataire l'a accepté.
-export function BrandingLayer({ branding }: { branding?: Branding }) {
-  const { remoteBranding } = useWorkspaceSettings();
-  const [failed, setFailed] = useState<string[]>([]);
-  const accent = branding?.accent && hex.test(branding.accent) ? branding.accent : undefined;
+/** Thème clair ou sombre réellement affiché, réglage « système » compris. */
+export function useVisitorTheme(override?: Theme) {
+  const systemLight = useSyncExternalStore(subscribeScheme, () => window.matchMedia(lightScheme).matches);
+  const { theme: preferred } = useWorkspaceSettings();
+  const theme = override ?? preferred;
+  return theme === 'light' || (theme === 'system' && systemLight) ? 'light' : 'dark';
+}
 
+// Habille toute la page avec les couleurs de l'auteur, puis rend au visiteur son propre thème.
+function useSkin(branding: Branding | undefined, theme: Theme) {
+  const shown = useVisitorTheme(theme);
+  const accent = branding?.accent;
+  const background = branding?.background;
+  const effect = branding?.effect;
   useEffect(() => {
-    if (!accent) return;
     const root = document.documentElement;
-    root.style.setProperty('--mof-accent', accent);
-    root.style.setProperty('--mof-accent-ink', readableInk(accent));
+    const look = skinLook({ accent, background, effect }, shown);
+    if (!look) return;
+    for (const [name, value] of Object.entries(look.tokens)) root.style.setProperty(name, value);
+    if (look.theme && look.effect) {
+      root.dataset.theme = look.theme;
+      root.dataset.skin = look.effect;
+    }
     return () => {
-      root.style.removeProperty('--mof-accent');
-      root.style.removeProperty('--mof-accent-ink');
+      for (const name of Object.keys(look.tokens)) root.style.removeProperty(name);
+      if (look.theme) root.dataset.theme = theme;
+      delete root.dataset.skin;
     };
-  }, [accent]);
+  }, [accent, background, effect, theme, shown]);
+}
+
+// Identité visuelle d'une playlist ou médiathèque partagée. Les couleurs s'appliquent toujours (aucune requête).
+// Le logo et le fond sont chargés depuis le site de l'auteur seulement si le destinataire l'a accepté.
+export function BrandingLayer({ branding, theme }: { branding?: Branding; theme?: Theme }) {
+  const { remoteBranding, theme: preferred } = useWorkspaceSettings();
+  useSkin(branding, theme ?? preferred);
+  const [failed, setFailed] = useState<string[]>([]);
 
   const logoUrl = branding?.logoUrl;
   const backgroundUrl = branding?.backgroundUrl;

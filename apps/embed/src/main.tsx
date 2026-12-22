@@ -5,6 +5,7 @@ import { decodeCompressedSnapshot, decodeSnapshot, readEmbedOptions, type EmbedR
 import { PlaybackPanel } from '../../web/src/PlaybackPanel';
 import '../../../packages/design/design/tokens.css';
 import '../../web/src/style.css';
+import '../../web/src/player.css';
 import './style.css';
 import { t, useLocale } from '../../web/src/i18n';
 import { BrandingLayer } from '../../web/src/BrandingLayer';
@@ -51,7 +52,7 @@ function Embed({ options }: { options: EmbedRoute }) {
   return (
     <main className={`embedded embedded--${options.format}`}>
       <section aria-labelledby="embed-title">
-        <BrandingLayer branding={branding} />
+        <BrandingLayer branding={branding} theme={options.theme} />
         <h1 id="embed-title">{title || 'MyOpenFlux Embed'}</h1>
         {!source && !snapshot ? <p>{t('Aucune playlist configurée.')}</p>
           : !title && (error ? <>

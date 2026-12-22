@@ -12,9 +12,10 @@ import { Cover, MediaLibraries } from './MediaLibraries';
 import { prepareLibraryCover } from './library-cover';
 import { coverTypes } from '../../../packages/storage/src/library-identity';
 import { downloadBlob } from './download';
-import { isLibraryColor, libraryColors, sameBranding, type Branding, type LibraryColor } from '../../../packages/storage/src/library-identity';
+import { sameBranding, type Branding, type LibraryColor } from '../../../packages/storage/src/library-identity';
 import { BrandingFields } from './BrandingFields';
 import { RowMenu } from './RowMenu';
+import { Choices, ColorChoices } from './Choices';
 import { IconButton } from './IconButton';
 import type { Media } from '../../../packages/player/src/media';
 import type { importM3u } from './m3u';
@@ -30,6 +31,8 @@ type Props = {
   studioStep?: 1 | 2 | 3;
   requestedId?: string;
   autoPublish?: boolean;
+  requestedLibraryId?: string;
+  editAppearance?: boolean;
   onOpen(entries: Media[], autoNext: boolean): void;
 };
 
@@ -41,7 +44,7 @@ function errorMessage(issue: unknown) {
   return t('Le navigateur n’a pas pu accéder au stockage des playlists.');
 }
 
-export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave, studioStep, requestedId, autoPublish }: Props) {
+export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave, studioStep, requestedId, autoPublish, requestedLibraryId, editAppearance }: Props) {
   const [library, setLibrary] = useState<PlaylistSummary[]>([]);
   const [libraries, setLibraries] = useState<MediaLibrary[]>([]);
   const [filter, setFilter] = useState('all');
@@ -197,6 +200,20 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
     return () => { current = false; };
   }, [requestedId]);
 
+  // Depuis Partager : la médiathèque demandée est sélectionnée et amenée à l'écran.
+  const libraryReady = requestedLibraryId !== undefined && libraries.some(item => item.id === requestedLibraryId && !item.archived);
+  useEffect(() => {
+    if (!libraryReady || !requestedLibraryId) return;
+    setFilter(requestedLibraryId);
+    requestAnimationFrame(() => document.getElementById('media-libraries-title')?.scrollIntoView({ block: 'start' }));
+  }, [libraryReady, requestedLibraryId]);
+
+  // « Couleur, logo et fond » : la partie à remplir arrive à l'écran une fois la playlist chargée.
+  const showAppearance = Boolean(editAppearance && requestedId && !loadingPlaylist);
+  useEffect(() => {
+    if (showAppearance) requestAnimationFrame(() => document.querySelector('.playlist-appearance')?.scrollIntoView({ block: 'start' }));
+  }, [showAppearance]);
+
   function importPlaylist(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -223,7 +240,7 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
       }
       const { importMof } = await import('../../../packages/sharing/src/mof');
       const imported = await importMof(file);
-      await savePlaylist(imported.name, imported.entries, false, undefined, destination);
+      await savePlaylist(imported.name, imported.entries, false, undefined, destination, { branding: imported.branding });
       setMessage(t('Playlist « {name} » importée dans Mes playlists.', { name: imported.name }));
     });
   }
@@ -257,7 +274,7 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
       const saved = await readPlaylist(playlist.id);
       const { exportMof } = await import('../../../packages/sharing/src/mof');
       const filename = saved.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 100);
-      downloadBlob(exportMof(saved.name, saved.entries), (filename || 'playlist') + '.mof');
+      downloadBlob(exportMof(saved.name, saved.entries, saved.branding), (filename || 'playlist') + '.mof');
     });
   }
 
@@ -306,21 +323,17 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
         <div hidden={studioStep === 1 || studioStep === 3} className="studio-step-fields">
         <label>{t('Nom de la playlist')}<input value={name} onChange={event => setName(event.currentTarget.value)}
           maxLength={500} disabled={busy || loadingPlaylist} required /></label>
-        <details className="playlist-appearance">
+        <details className="playlist-appearance" open={showAppearance}>
           <summary><Icon name="sparkles" />{t('Apparence de la playlist')}</summary>
-          <label>{t('Couleur de la playlist')}<select value={color} disabled={busy || loadingPlaylist}
-            onChange={event => { const value = event.currentTarget.value; setColor(isLibraryColor(value) ? value : ''); }}>
-            <option value="">{t('Automatique')}</option>
-            {libraryColors.map(option => <option key={option.id} value={option.id}>{t(option.name)}</option>)}
-          </select></label>
+          <ColorChoices legend={t('Couleur de la playlist')} automatic value={color} disabled={busy || loadingPlaylist} onChange={setColor} />
           <label>{t('Couverture de la playlist')}<input type="file" accept={coverTypes.join(',')} disabled={busy || loadingPlaylist || preparingCover}
             aria-describedby="playlist-cover-hint" onChange={event => void pickCover(event)} /></label>
           <p id="playlist-cover-hint">{t('JPEG, PNG ou WebP, 8 Mo maximum. L’image est stockée dans ce navigateur.')}</p>
           {preparingCover && <p aria-live="polite">{t('Préparation de l’image…')}</p>}
           {coverError && <p role="alert">{coverError}</p>}
-          {cover && <div className="library-preview"><Cover file={cover} /><button type="button" className="secondary" disabled={busy}
-            onClick={() => { setCover(undefined); setCoverError(''); }}>{t('Retirer la couverture de la playlist')}</button></div>}
-          <BrandingFields value={branding} idPrefix="playlist" disabled={busy || loadingPlaylist} onChange={setBranding} />
+          {cover && <div className="library-preview"><Cover file={cover} /><IconButton icon="trash" disabled={busy}
+            label={t('Retirer la couverture de la playlist')} tip={t('Retirer la couverture')} onClick={() => { setCover(undefined); setCoverError(''); }} /></div>}
+          <BrandingFields value={branding} name={name} idPrefix="playlist" disabled={busy || loadingPlaylist} onChange={setBranding} />
         </details>
         </div>
         {!active && openLibraries.length > 1 && <p>{t('Enregistrement dans «')} {t(currentLibrary?.name ?? 'Général')} ».</p>}
@@ -331,7 +344,7 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
           </button>
           {active && <button type="submit" className="secondary" value="copy"
             disabled={busy || loadingPlaylist || entries.length === 0 || !name.trim()}>{t('Enregistrer une copie')}</button>}
-          {studioStep === 3 && active && <a className="button-link" href="#/partager"><Icon name="share" /> {t('Partager')}</a>}
+          {studioStep === 3 && active && <a className="button-link" href={'#/partager?' + new URLSearchParams({ playlist: active.id })}><Icon name="share" /> {t('Partager')}</a>}
         </div>
       </form>
       {changed && <p className="draft-state" aria-live="polite">
@@ -373,10 +386,8 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
         {m3u && <form className="playlist-form" onSubmit={saveImportedPlaylist}>
           <label>{t('Nom de la playlist importée')}<input value={m3uName} required maxLength={500} disabled={busy}
             onChange={event => setM3uName(event.currentTarget.value)} /></label>
-          <label>{t('Médiathèque de destination')}<select value={m3uDestination} disabled={busy}
-            onChange={event => setM3uDestination(event.currentTarget.value)}>
-            {openLibraries.map(item => <option key={item.id} value={item.id}>{t(item.name)}</option>)}
-          </select></label>
+          {openLibraries.length > 1 && <Choices legend={t('Médiathèque de destination')} value={m3uDestination} disabled={busy} onChange={setM3uDestination}
+            options={openLibraries.map(item => ({ value: item.id, label: t(item.name) }))} />}
           <ol className="publication-sources" aria-label={t('Médias à importer')}>
             {m3u.entries.map(entry => <li key={entry.id}>{entry.title}</li>)}
           </ol>
@@ -392,7 +403,7 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
           </div>
         </form>}
       </dialog>
-      <MediaLibraries libraries={libraries} playlists={library} selected={selected} busy={busy}
+      <MediaLibraries key={requestedLibraryId} editId={editAppearance ? requestedLibraryId : undefined} libraries={libraries} playlists={library} selected={selected} busy={busy}
         onSelect={id => { setFilter(id); if (publication && 'playlists' in publication) setPublication(undefined); }}
         onSave={(details, previous) => run(async () => {
           const record = await saveLibrary(details, previous);
@@ -431,6 +442,8 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
         </label>)}
       </fieldset>}
       {currentLibrary && <div className="controls">
+        {visiblePlaylists.length > 0 && <a className="button-link" href={'#/partager?' + new URLSearchParams({ mediatheque: currentLibrary.id })}>
+          <Icon name="share" /> {t('Partager la médiathèque')}</a>}
         <button type="button" className="secondary" disabled={busy || !visiblePlaylists.some(playlist => !leftOut.has(playlist.id))}
           onClick={() => publishLibrary(currentLibrary.id)}>{t('Publier la médiathèque')}</button>
       </div>}
@@ -443,24 +456,22 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
               onClick={() => open(playlist.id)}>
               <span>{playlist.name}</span><small>{t('{count, plural, one {# média} other {# médias}}', { count: playlist.count })}</small>
             </button>
+            {!currentLibrary && openLibraries.length > 1 && <small className="playlist-place"><Icon name="library" />
+              {t(openLibraries.find(item => item.id === playlistLibraryId(playlist))?.name ?? 'Général')}</small>}
             <IconButton icon="globe" tip={t('Publier')} disabled={busy || (active?.id === playlist.id && changed)}
               label={t('Publier la playlist {name}', { name: playlist.name })} onClick={() => publish(playlist.id)} />
             <RowMenu name={playlist.name} items={[
               { icon: 'download', tip: t('Exporter'), label: t('Exporter la playlist {name}', { name: playlist.name }), disabled: busy, onSelect: () => download(playlist) },
+              ...openLibraries.filter(item => item.id !== playlistLibraryId(playlist)).map(item => ({
+                icon: 'library' as const, tip: t('Déplacer vers « {name} »', { name: t(item.name) }),
+                label: t('Déplacer {playlist} vers « {name} »', { playlist: playlist.name, name: t(item.name) }), disabled: busy,
+                onSelect: () => { void run(async () => {
+                  await movePlaylist(playlist.id, item.id);
+                  setMessage(t('Playlist déplacée.'));
+                }); },
+              })),
               { icon: 'trash', tip: t('Supprimer'), danger: true, label: t('Supprimer la playlist {name}', { name: playlist.name }), disabled: busy, onSelect: () => remove(playlist) },
             ]} />
-            {openLibraries.length > 1 && <label className="playlist-library">{t('Médiathèque')}
-              <select aria-label={t('Médiathèque de {name}', { name: playlist.name })} value={playlistLibraryId(playlist)} disabled={busy}
-                onChange={event => {
-                  const value = event.currentTarget.value;
-                  void run(async () => {
-                    await movePlaylist(playlist.id, value);
-                    setMessage(t('Playlist déplacée.'));
-                  });
-                }}>
-                {openLibraries.map(item => <option value={item.id} key={item.id}>{t(item.name)}</option>)}
-              </select>
-            </label>}
           </li>
         ))}
       </ul>}

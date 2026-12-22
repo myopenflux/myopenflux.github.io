@@ -99,7 +99,7 @@ export function WorkspaceDock({ view, shared, player, queue, reader, chooseFile 
           aria-label={t('{label} dans le mini-lecteur', { label: primary.label })}>
           <Icon name={primary.kind} filled={primary.kind === 'play' || primary.kind === 'pause'} />
         </button>}
-        <button type="button" className="mini-control" disabled={queue.index >= queue.entries.length - 1}
+        <button type="button" className="mini-control" disabled={queue.index >= queue.entries.length - 1 && queue.prefs.repeat !== 'all'}
           onClick={() => player.dispatch({ type: 'next', requestPlay: true })}
           aria-label={t('Média suivant dans le mini-lecteur')}><Icon name="next" filled /></button>
       </section>}

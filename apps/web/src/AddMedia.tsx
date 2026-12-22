@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { inspectMediaLink, fetchVimeoTitle } from './media-intake';
 import type { Media } from '../../../packages/player/src/media';
 import { t } from './i18n';
+import { Choices } from './Choices';
 import { Icon } from './Icon';
 import type { IncomingLink } from './incoming-link';
 
@@ -93,14 +94,10 @@ export function AddMedia({ onAdd, incoming }: { onAdd(media: Media): void; incom
         }} /></label>
       {url.trim() && <label>{t('Titre facultatif')}<input name="title" type="text" maxLength={160} value={title}
         placeholder={link?.title} onChange={event => setTitle(event.currentTarget.value)} /></label>}
-      {url.trim() && (!source || source.source === 'native' || source.source === 'drive') && <label>{source?.source === 'drive' ? t('Type de fichier Drive') : t('Type de lien direct')}
-        <select name="kind" value={kind ?? 'auto'} onChange={event => {
-          const value = event.currentTarget.value;
-          setKind(value === 'audio' || value === 'video' ? value : undefined);
-        }}>
-          <option value="auto">{t('Automatique')}</option><option value="video">{t('Vidéo')}</option><option value="audio">{t('Audio')}</option>
-        </select>
-      </label>}
+      {url.trim() && (!source || source.source === 'native' || source.source === 'drive') && <Choices
+        legend={source?.source === 'drive' ? t('Type de fichier Drive') : t('Type de lien direct')} value={kind ?? 'auto'}
+        onChange={value => setKind(value === 'audio' || value === 'video' ? value : undefined)}
+        options={[{ value: 'auto', label: t('Automatique'), icon: 'sparkles' }, { value: 'video', label: t('Vidéo'), icon: 'film' }, { value: 'audio', label: t('Audio'), icon: 'music' }]} />}
     </div>
     {source && <p className="media-source-hint" aria-live="polite">
       <strong>{link?.hint}</strong>

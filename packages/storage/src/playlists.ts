@@ -219,7 +219,7 @@ async function chooseLibraryCopyName(original: string) {
   }
 }
 
-export function copyPublicLibrary(source: { name: string; playlists: { name: string; entries: Media[] }[] }) {
+export function copyPublicLibrary(source: { name: string; branding?: Branding; playlists: { name: string; entries: Media[]; branding?: Branding }[] }) {
   const media = source.playlists.flatMap(playlist => playlist.entries);
   if (!source.playlists.length || source.playlists.some(playlist => !playlist.entries.length) ||
     media.some(item => item.source === 'local')) throw new Error('Cette médiathèque publique est incomplète.');
@@ -227,7 +227,7 @@ export function copyPublicLibrary(source: { name: string; playlists: { name: str
     const now = Date.now();
     const library: MediaLibrary = {
       id: crypto.randomUUID(), name: await chooseLibraryCopyName(source.name), createdAt: now,
-      revision: crypto.randomUUID(),
+      revision: crypto.randomUUID(), branding: normalizeBranding(source.branding),
     };
     const summaries: PlaylistSummary[] = [];
     const bodies: PlaylistBody<MediaOccurrence>[] = [];
@@ -236,6 +236,7 @@ export function copyPublicLibrary(source: { name: string; playlists: { name: str
       const id = crypto.randomUUID();
       summaries.push({
         id, name: playlist.name.trim() || 'Playlist', count: playlist.entries.length, updatedAt: now - index, libraryId: library.id,
+        branding: normalizeBranding(playlist.branding),
       });
       bodies.push({
         id, autoNext: true, entries: playlist.entries.map(media => mediaOccurrence({ ...media, id: crypto.randomUUID() })),

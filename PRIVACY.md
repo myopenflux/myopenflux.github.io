@@ -15,7 +15,7 @@ Ces données restent sur votre appareil (stockage du navigateur : IndexedDB et l
 - vos playlists, médiathèques, favoris, votes, « regarder plus tard » ;
 - votre historique de lecture (désactivable dans Paramètres) ;
 - les fichiers audio ou vidéo que vous choisissez de garder ;
-- vos réglages (thème, langue, vignettes, etc.) et un brouillon de votre file.
+- vos réglages (thème, langue, vignettes, skins importés, etc.) et un brouillon de votre file.
 
 **Effacement :** Paramètres, « Effacer toutes mes données » supprime tout ce qui précède, ainsi que le cache et le service worker de l'application. Vous pouvez aussi vider les données du site depuis votre navigateur.
 
@@ -30,6 +30,7 @@ Quand vous lisez un média, votre navigateur contacte directement le service con
 - **liens directs et flux RSS** : l'hébergeur du fichier ou du flux que vous saisissez ;
 - **miniatures de YouTube et Vimeo** : *désactivées par défaut*. Si vous activez cette option dans Paramètres, les images sont chargées depuis `i.ytimg.com` et `i.vimeocdn.com`, qui voient alors votre adresse IP ;
 - **logo et image de fond d'une playlist ou d'une médiathèque partagée** : *désactivés par défaut*. Si vous les affichez (bouton sur la page partagée ou réglage dans Paramètres), les images sont chargées depuis le site de leur auteur, qui voit alors votre adresse IP ;
+- **aperçu de votre propre logo ou image de fond** : quand vous saisissez l'adresse d'une image pour personnaliser un partage, elle est chargée depuis son site pour vous montrer le résultat ;
 - **web radios et flux audio** : l'hébergeur du flux que vous écoutez ;
 - **GitHub** : uniquement si vous publiez vous-même une playlist depuis votre propre compte.
 

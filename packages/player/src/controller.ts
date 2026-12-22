@@ -241,6 +241,14 @@ export function createPlayer(
       if (state.index === index) dispatch({ type: 'select', index });
     },
     remove: removeAt,
+    // Remet un média à sa place (« Rétablir » après un retrait), sans interrompre la lecture en cours.
+    insertAt(media: Media, position: number) {
+      const at = Math.min(Math.max(0, position), state.entries.length);
+      const entries = [...state.entries];
+      entries.splice(at, 0, media);
+      publish({ ...state, entries, index: state.index >= at ? state.index + 1 : state.index });
+      if (state.index === -1) dispatch({ type: 'select', index: at });
+    },
     // Plusieurs médias d'un coup (sélection multiple).
     removeMany(ids: string[]) {
       for (const id of ids) {

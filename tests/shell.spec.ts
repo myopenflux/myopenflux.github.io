@@ -12,7 +12,7 @@ test('charge un média natif et refuse une URL non HTTPS', async ({ page }) => {
   await submit.click();
   await expect(page.locator('video')).toHaveAttribute('src', 'https://media.example.test/demo.mp4');
   await url.fill('https://media.example.test/demo.mp3');
-  await page.getByLabel('Type de lien direct').selectOption('audio');
+  await page.getByRole('group', { name: 'Type de lien direct' }).getByText('Audio', { exact: true }).click();
   await submit.click();
   await page.getByRole('button', { name: 'demo Audio direct', exact: true }).click();
   await expect(page.locator('audio')).toHaveAttribute('src', 'https://media.example.test/demo.mp3');

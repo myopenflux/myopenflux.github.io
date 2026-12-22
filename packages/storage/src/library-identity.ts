@@ -7,8 +7,10 @@ export const libraryColors = [
 ] as const;
 
 export type LibraryColor = typeof libraryColors[number]['id'];
-// Identité visuelle partageable : une couleur d'accent et deux adresses HTTPS d'images hébergées par leur auteur.
-export type Branding = { accent?: string; logoUrl?: string; backgroundUrl?: string };
+// Effet du fond d'un skin. Absent = lueur d'ambiance (valeur par défaut, non écrite pour garder des liens courts).
+export type SkinEffect = 'gradient' | 'plain';
+// Identité visuelle partageable : couleurs et effet du skin, et deux adresses HTTPS d'images hébergées par leur auteur.
+export type Branding = { accent?: string; background?: string; effect?: SkinEffect; logoUrl?: string; backgroundUrl?: string };
 export type LibraryIdentity = {
   description?: string;
   credit?: string;
@@ -30,7 +32,7 @@ export function validateLibraryCover(file: File) {
   }
 }
 
-const accentPattern = /^#[0-9a-fA-F]{6}$/;
+const colorPattern = /^#[0-9a-fA-F]{6}$/;
 const secretQuery = /(?:^|[-_])(?:token|secret|signature|password|credential|api[-_]?key|sig|authorization)(?:[-_]|$)/i;
 const maxImageUrl = 2048;
 
@@ -54,7 +56,9 @@ function imageUrl(raw: string) {
 }
 
 export function sameBranding(a?: Branding, b?: Branding) {
-  return (a?.accent ?? '') === (b?.accent ?? '').toLowerCase() && (a?.logoUrl ?? '') === (b?.logoUrl?.trim() ?? '')
+  return (a?.accent ?? '') === (b?.accent ?? '').toLowerCase()
+    && (a?.background ?? '') === (b?.background ?? '').toLowerCase() && (a?.effect ?? '') === (b?.background && b.effect || '')
+    && (a?.logoUrl ?? '') === (b?.logoUrl?.trim() ?? '')
     && (a?.backgroundUrl ?? '') === (b?.backgroundUrl?.trim() ?? '');
 }
 
@@ -64,11 +68,14 @@ export function normalizeBranding(branding: unknown): Branding | undefined {
   if (typeof branding !== 'object') throw new Error('L’identité visuelle est invalide.');
   const row = branding as Record<string, unknown>;
   const result: Branding = {};
-  const accent = typeof row.accent === 'string' ? row.accent.trim() : '';
-  if (accent) {
-    if (!accentPattern.test(accent)) throw new Error('La couleur doit s’écrire comme #1a2b3c.');
-    result.accent = accent.toLowerCase();
+  for (const key of ['accent', 'background'] as const) {
+    const color = typeof row[key] === 'string' ? (row[key] as string).trim() : '';
+    if (!color) continue;
+    if (!colorPattern.test(color)) throw new Error('La couleur doit s’écrire comme #1a2b3c.');
+    result[key] = color.toLowerCase();
   }
+  // L'effet habille la couleur de fond : seul, il n'a pas de sens.
+  if (result.background && (row.effect === 'gradient' || row.effect === 'plain')) result.effect = row.effect;
   for (const key of ['logoUrl', 'backgroundUrl'] as const) {
     const value = typeof row[key] === 'string' ? (row[key] as string).trim() : '';
     if (value) result[key] = imageUrl(value);

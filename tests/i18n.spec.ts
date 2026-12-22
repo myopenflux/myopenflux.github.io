@@ -26,12 +26,12 @@ test.describe('appareil en français', () => {
   test('le choix manuel de la langue s’applique sans recharger et reste enregistré', async ({ page }) => {
     await page.goto('/#/parametres');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await page.getByLabel('Langue').selectOption('en');
+    await page.getByRole('group', { name: 'Langue' }).getByText('English').click();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Explore' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
-    await page.getByLabel('Language').selectOption('auto');
+    await page.getByRole('group', { name: 'Language' }).getByText('Automatic').click();
     await expect(page.getByRole('heading', { name: 'Paramètres' })).toBeVisible();
   });
 
@@ -50,7 +50,7 @@ test.describe('appareil en français', () => {
       await page.getByText('Plus', { exact: true }).click();
     }
     await page.getByRole('link', { name: 'Paramètres' }).first().click();
-    await page.getByLabel('Langue').selectOption('en');
+    await page.getByRole('group', { name: 'Langue' }).getByText('English').click();
     await page.getByRole('link', { name: 'Create' }).first().click();
     await expect(page.locator('video')).toHaveAttribute('src', 'https://media.example.test/demo.mp4');
     await page.getByLabel('Media link').fill('http://media.example.test/demo.mp4');

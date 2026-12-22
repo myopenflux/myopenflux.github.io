@@ -91,10 +91,30 @@ Une playlist (`playlist`, `privatePlaylist`) ou une médiathèque (`library`) pe
 | Champ | Contenu | Contrôle |
 |---|---|---|
 | accent | Couleur d'accent, `#rrggbb` | Motif hexadécimal strict |
+| background | Couleur de fond, `#rrggbb` | Motif hexadécimal strict |
+| effect | Habillage de la couleur de fond : `gradient` (dégradé) ou `plain` (uni) ; absent = lueur | Valeurs connues seulement |
 | logoUrl | Adresse HTTPS d'un logo | Comme `coverUrl` : HTTPS, sans identifiants, sans paramètre d'accès sensible |
 | backgroundUrl | Adresse HTTPS d'une image de fond | Idem |
 
 MyOpenFlux n'héberge aucune de ces images. Le lecteur applique la couleur immédiatement (aucune requête) mais ne charge le logo et le fond qu'avec l'accord du destinataire, car l'hébergeur de l'image voit alors son adresse IP. Un document sans `branding` reste valide et inchangé.
+
+Les couleurs du texte, des cartes et des bordures ne sont jamais transportées : le lecteur les calcule à partir de `background` et `accent` pour garder un contraste d'au moins 4,5:1 (`packages/sharing/src/skin.ts`).
+
+### Fichier de skin importable
+
+Petit fichier JSON (16 Kio maximum), indépendant du format MOF, que l'on modifie dans un éditeur de texte :
+
+```json
+{
+  "format": "myopenflux-skin",
+  "name": "Mon skin",
+  "background": "#0b1026",
+  "accent": "#8fa8ff",
+  "effect": "glow"
+}
+```
+
+`effect` vaut `glow` (par défaut), `gradient` ou `plain`. Aucun CSS, code, police ou adresse n'est lu.
 
 Exemple public éditable :
 

@@ -28,6 +28,9 @@ export function makeEmbedLink(source: string, options: EmbedOptions, page: strin
 const maxSnapshotLength = 256 * 1024;
 // Long enough for a few dozen media once compressed, short enough for messaging apps and QR codes.
 const maxShareLinkLength = 8000;
+// Part of a library link kept free for the ready-made looks (skins) that will travel in `branding`.
+const reservedLookLength = 300;
+const maxUnpackedSize = 10 * 1024 * 1024;
 
 function toBase64Url(bytes: Uint8Array) {
   const text = Array.from(bytes, byte => String.fromCharCode(byte)).join('');
@@ -35,8 +38,21 @@ function toBase64Url(bytes: Uint8Array) {
 }
 
 async function transform(bytes: ArrayBuffer, stream: CompressionStream | DecompressionStream) {
-  const output = new Blob([bytes]).stream().pipeThrough(stream);
-  return new Uint8Array(await new Response(output).arrayBuffer());
+  const reader = (new Blob([bytes]).stream().pipeThrough(stream) as ReadableStream<Uint8Array>).getReader();
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    // A tiny crafted link could otherwise expand to hundreds of megabytes.
+    if (size > maxUnpackedSize) {
+      await reader.cancel();
+      throw new Error('La copie de cette playlist est invalide.');
+    }
+    chunks.push(value as Uint8Array<ArrayBuffer>);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 
 /** Instant link: the playlist itself, compressed, in the address. Empty when it does not fit. */
@@ -69,6 +85,66 @@ export async function decodeCompressedSnapshot(value: string) {
   const bytes = await transform(compressed, new DecompressionStream('deflate-raw')).catch(() => null);
   if (!bytes || bytes.byteLength > maxSnapshotLength) throw new Error('La copie de cette playlist est invalide.');
   return bytes.buffer as ArrayBuffer;
+}
+
+type LibraryDocument = {
+  revision: number;
+  library: { name: string; branding?: unknown };
+  playlists: { title: string; branding?: unknown; items: { mediaId: string }[] }[];
+  media: { id: string; type: string; title: string; source: { provider: string; url: string } }[];
+};
+const youtubePrefix = 'https://www.youtube.com/watch?v=';
+
+/**
+ * Instant link for a whole library. `size` is the share of the allowed length it uses (above 1: no link).
+ * The public MOF document is packed without its technical identifiers, which halves the link:
+ * Later versions may append fields at the end: readers ignore the ones they do not know.
+ * [format, revision, name, branding, [playlist name, branding, media count][], titles, addresses].
+ */
+export async function makeInstantLibraryLink(bytes: ArrayBuffer, page: string) {
+  const url = new URL('./', page);
+  const { revision, library, playlists, media } = JSON.parse(new TextDecoder().decode(bytes)) as LibraryDocument;
+  const byId = new Map(media.map(item => [item.id, item]));
+  const ordered = playlists.flatMap(playlist => playlist.items.map(item => byId.get(item.mediaId)!));
+  const packed = JSON.stringify([
+    1, revision, library.name, library.branding ?? 0,
+    playlists.map(playlist => [playlist.title, playlist.branding ?? 0, playlist.items.length]),
+    ordered.map(item => item.title),
+    ordered.map(({ type, source }) => source.provider === 'youtube' && type === 'video' && source.url.startsWith(youtubePrefix)
+      ? source.url.slice(youtubePrefix.length) : `${type} ${source.provider} ${source.url}`),
+  ]);
+  const compressed = await transform(new TextEncoder().encode(packed).buffer, new CompressionStream('deflate-raw'));
+  url.hash = '/mediatheque?' + new URLSearchParams({ copie: toBase64Url(compressed) });
+  const size = url.href.length / (maxShareLinkLength - reservedLookLength);
+  return { link: size <= 1 ? url.href : '', size };
+}
+
+/** Rebuilds the public MOF document carried by a library link; `readPublicLibrary` then validates it. */
+export async function decodeLibraryLink(value: string) {
+  try {
+    const bytes = await transform(decodeSnapshot(value), new DecompressionStream('deflate-raw'));
+    const [format, revision, name, branding, playlists, titles, addresses] = JSON.parse(new TextDecoder().decode(bytes));
+    if (format !== 1) throw new Error();
+    let next = 0;
+    const document = {
+      schemaVersion: '1.0', kind: 'library', id: 'shared-copy', revision, updatedAt: new Date(revision).toISOString(),
+      library: { id: 'shared-copy', name, ...(branding && { branding }) },
+      playlists: (playlists as [string, unknown, number][]).map(([title, look, count], index) => ({
+        id: 'p' + index, title, ...(look ? { branding: look } : {}),
+        items: titles.slice(next, next += count).map((_: string, item: number) => ({ id: 'i' + item, mediaId: 'm' + (next - count + item) })),
+      })),
+      media: (addresses as string[]).map((address, index) => {
+        const [type, provider, ...url] = address.split(' ');
+        return {
+          id: 'm' + index, title: titles[index], type: provider ? type : 'video',
+          source: provider ? { provider, url: url.join(' ') } : { provider: 'youtube', url: youtubePrefix + address },
+        };
+      }),
+    };
+    return new TextEncoder().encode(JSON.stringify(document)).buffer as ArrayBuffer;
+  } catch {
+    throw new Error('Ce lien de médiathèque est incomplet. Demande à son auteur de te le renvoyer.');
+  }
 }
 
 export type EmbedRoute = EmbedOptions & { source: string; snapshot: string; compressed: boolean };

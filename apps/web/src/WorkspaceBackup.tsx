@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { findBackupConflicts, restoreWorkspaceBackup, type BackupConflict, type ConflictChoice, type EditorDraft, type WorkspaceBackup as Backup } from '../../../packages/storage/src/playlists';
 import { downloadBlob } from './download';
+import { Choices } from './Choices';
 import { t } from './i18n';
 import { Icon } from './Icon';
 import { allowAutomaticBackup, chooseBackupFolder, forgetBackupFolder, listFolderBackups,
@@ -198,7 +199,7 @@ export function WorkspaceBackup({ onRestore, result }: Props) {
           </>}
         </div>
         {folder && supportsAutomaticBackup && <div className="backup-review">
-          <label className="checkbox"><input type="checkbox" checked={Boolean(device?.automatic)} disabled={busy}
+          <label className="checkbox"><input type="checkbox" className="switch" checked={Boolean(device?.automatic)} disabled={busy}
             onChange={event => {
               const enabled = event.currentTarget.checked;
               void run(async () => {
@@ -238,13 +239,11 @@ export function WorkspaceBackup({ onRestore, result }: Props) {
         {conflicts.length > 0 && <fieldset className="backup-conflicts">
           <legend>{t('{count, plural, one {# playlist existe déjà avec un contenu différent} other {# playlists existent déjà avec un contenu différent}}', { count: conflicts.length })}</legend>
           <p>{t('Choisis ce que la fusion fait de chacune. Par défaut, les deux versions sont conservées.')}</p>
-          {conflicts.map(item => <label key={item.id}>{item.name}
-            <select value={choices[item.id] ?? 'keep-both'} disabled={busy}
-              onChange={event => { const value = event.currentTarget.value as ConflictChoice; setChoices(current => ({ ...current, [item.id]: value })); }}>
-              <option value="keep-both">{t('Garder les deux')}</option>
-              <option value="keep-local">{t('Garder celle d’ici')}</option>
-              <option value="use-backup">{t('Remplacer par celle de la sauvegarde')}</option>
-            </select></label>)}
+          {conflicts.map(item => <Choices key={item.id} legend={item.name} value={choices[item.id] ?? 'keep-both'} disabled={busy}
+            onChange={value => setChoices(current => ({ ...current, [item.id]: value as ConflictChoice }))} options={[
+              { value: 'keep-both', label: t('Garder les deux'), icon: 'copy' },
+              { value: 'keep-local', label: t('Garder celle d’ici'), icon: 'device' },
+              { value: 'use-backup', label: t('Remplacer par celle de la sauvegarde'), icon: 'download' }]} />)}
         </fieldset>}
         <div className="backup-actions">
           <button type="button" disabled={busy} onClick={() => restore('merge')}>{t('Fusionner')}</button>

@@ -6,12 +6,15 @@ import { createPlayer } from '../../../packages/player/src/controller';
 import { mediaBookmarkKey, parseLocalFile, type Media } from '../../../packages/player/src/media';
 import '../../../packages/design/design/tokens.css';
 import './style.css';
+import './player.css';
 import { registerOffline } from './offline';
 import { Playlists } from './Playlists';
 import { MediaCatalog } from './MediaCatalog';
-import { QueueStudio, type StudioStep, type StudioView } from './QueueStudio';
+import { QueueStudio, type StudioStep } from './QueueStudio';
 import { PlaybackPanel } from './PlaybackPanel';
-import { PlaybackModes } from './PlaybackModes';
+import { usePlaybackModes } from './PlaybackModes';
+import { QueueItem, useQueueView, ViewToggle } from './QueueList';
+import { ThumbPrompt, ThumbRecall } from './ThumbPrompt';
 import { useSingleActivePlayer } from './tab-coordination';
 import { PlaybackHistory, usePlaybackHistory } from './PlaybackHistory';
 import { EmbedBuilder } from './EmbedBuilder';
@@ -33,17 +36,19 @@ import { WorkspaceSettings } from './WorkspaceSettings';
 import { getWorkspaceSettings, useWorkspaceSettings } from './workspace-settings';
 import { mobileDockQuery, WorkspaceDock } from './WorkspaceDock';
 import { FollowButton } from './FollowedPlaylists';
-import { filterMedia, sourceLabel, type SelectionCriteria } from '../../../packages/storage/src/media-selection';
+import { filterMedia, type SelectionCriteria } from '../../../packages/storage/src/media-selection';
 import { createHistoryRecorder, readEditorDraft, readLibraryIndex, registerCatalogMedia, removePlaybackRecord, updateFollowMetadata, type EditorDraft, type FollowTarget } from '../../../packages/storage/src/playlists';
 import { t, useLocale } from './i18n';
 import { thumbCategory } from './Thumb';
 import { UpNext } from './UpNext';
 import { IconButton } from './IconButton';
+import { useRowDrag } from './row-drag';
+import { UndoNotice, useUndoableRemoval } from './UndoRemoval';
 import { LinkCheck } from './LinkCheck';
 import { readIncomingLink, type IncomingLink } from './incoming-link';
 
 type WorkspaceView = 'studio' | 'explorer' | 'library' | 'share' | 'settings';
-type WorkspaceRoute = { view: WorkspaceView; shelf?: LibraryShelf; libraryId?: string; requestedId?: string; autoPublish?: boolean; panel?: "backup"; create?: boolean; incoming?: IncomingLink };
+type WorkspaceRoute = { view: WorkspaceView; shelf?: LibraryShelf; libraryId?: string; requestedId?: string; autoPublish?: boolean; appearance?: boolean; panel?: "backup"; create?: boolean; incoming?: IncomingLink };
 type ReadOnlySelection = { title: string; entries: Media[]; origin: "explorer" | "library" };
 type RestoredWorkspace = (draft: EditorDraft | undefined, mode: 'merge' | 'replace') => void;
 
@@ -75,10 +80,11 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
   });
   useEffect(() => { player.setAutoSkip(settings.autoSkip); }, [player, settings.autoSkip]);
   const queue = useSyncExternalStore(player.subscribe, player.getSnapshot);
+  const modes = usePlaybackModes(player, queue);
+  const [queueView, setQueueView] = useQueueView();
   const pausedByOtherTab = useSingleActivePlayer(player, queue.state === 'playing');
   const [error, setError] = useState('');
   const [organizing, setOrganizing] = useState(Boolean(initialDraft?.entries.length) && !restoreResult); // après une restauration : on affiche la bibliothèque et le résultat, pas le parcours de création
-  const [studioView, setStudioView] = useState<StudioView>('list');
   const [studioStep, setStudioStep] = useState<StudioStep>(1);
   const [studioSave, setStudioSave] = useState<HTMLDivElement | null>(null);
   const watchLater = useWatchLater();
@@ -116,6 +122,13 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
     window.dispatchEvent(new HashChangeEvent('hashchange'));
     requestAnimationFrame(() => document.getElementById('queue-title')?.scrollIntoView({ block: 'start' }));
   }, [createRequested]);
+  // « Couleur, logo et fond » depuis Partager : ouvre la playlist directement à l'étape de son apparence.
+  const editAppearance = Boolean(route?.appearance && route.requestedId);
+  useEffect(() => {
+    if (!editAppearance) return;
+    setOrganizing(true);
+    setStudioStep(2);
+  }, [editAppearance]);
   useEffect(() => {
     if (panel === 'backup') {
       if (studioOpen) return; // la section de sauvegarde est masquée pendant la création : on attend la fermeture
@@ -168,6 +181,8 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
   const applyFloating = useRef<() => void>(() => undefined);
   // Pendant la création, la fenêtre flottante cacherait les étapes ou la liste : la barre de lecture du bas suffit.
   const creating = useRef(false);
+  // Un média illisible n'a rien à montrer : sa fenêtre cacherait seulement les boutons de la file.
+  const failed = useRef(false);
   useEffect(() => {
     const element = host.current;
     if (!element || !('IntersectionObserver' in window)) return;
@@ -188,7 +203,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
       const el = host.current;
       if (!el) return;
       if (visible) dismissed.current = false;
-      const shouldFloat = !visible && !dismissed.current && !creating.current && Boolean(el.querySelector('iframe, video'));
+      const shouldFloat = !visible && !dismissed.current && !creating.current && !failed.current && Boolean(el.querySelector('iframe, video'));
       if (shouldFloat && !el.hasAttribute('data-floating')) {
         // La place du lecteur est conservée pour éviter un saut de page.
         el.style.minHeight = el.getBoundingClientRect().height + 'px';
@@ -272,8 +287,11 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
     host.current?.toggleAttribute('data-large', floatLarge);
     requestAnimationFrame(placeFloating.current);
   }, [floatLarge]);
-  useEffect(() => { creating.current = studioOpen; applyFloating.current(); }, [studioOpen]);
+  useEffect(() => { creating.current = studioOpen || Boolean(route?.appearance); applyFloating.current(); }, [studioOpen, route?.appearance]);
+  useEffect(() => { failed.current = queue.state === 'unavailable'; applyFloating.current(); }, [queue.state]);
   // Changer d'étape garde le haut du parcours en vue.
+  const removal = useUndoableRemoval(player);
+  const drag = useRowDrag(queue.entries, queueView, player.move);
   function changeStep(step: StudioStep) {
     setStudioStep(step);
     requestAnimationFrame(() => {
@@ -466,69 +484,90 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
             aria-label={floatLarge ? t('Réduire la fenêtre flottante') : t('Agrandir la fenêtre flottante')}
             onClick={() => setFloatLarge(value => !value)}><Icon name={floatLarge ? 'minimize' : 'maximize'} /></button>
         </div>
-        {!discover && !studioOpen && queue.entries.length > 1 && <button type="button" className="secondary discover-open"
-          onClick={() => setDiscover(true)}><Icon name="film" />{t('Mode découverte')}</button>}
         <PlaybackPanel player={player} queue={queue} host={host} chooseFile={chooseFile}
-          resumeAt={resumeAt} onResume={seconds => void resume(seconds)} />
+          resumeAt={resumeAt} onResume={seconds => void resume(seconds)}
+          start={!discover && !selection && current && (current.source !== 'local' || current.file) &&
+            <PersonalVote vote={preferences.byKey.get(mediaBookmarkKey(current))?.vote ?? 0}
+              disabled={!preferences.ready || preferences.busy}
+              onVote={vote => { void preferences.changeVote(current, vote); }} />}
+          {...(discover || studioOpen ? {} : {
+            shuffle: modes.shuffle, repeat: modes.repeat, note: modes.note,
+            end: <>
+              {modes.options}
+              {queue.entries.length > 1 && <IconButton icon="discover" label={t('Mode découverte')} tip={t('Mode découverte')} onClick={() => setDiscover(true)} />}
+            </>,
+          })} />
         {resumeError && <p role="alert">{resumeError}</p>}
         {pausedByOtherTab && <p className="hint" aria-live="polite">{t('Lecture mise en pause : un autre onglet MyOpenFlux a démarré une lecture.')}</p>}
         {skipped && <p className="skip-notice" aria-live="polite">
           « {skipped.title} {t('» était indisponible. Le lecteur est passé au média suivant.')}
           {skipped.source !== 'local' && <> <a href={skipped.url} target="_blank" rel="noopener noreferrer">{t('Ouvrir à la source')}</a></>}
-          <button type="button" className="secondary" onClick={() => setSkipped(undefined)}>{t('Fermer ce message')}</button>
+          <IconButton icon="x" label={t('Fermer ce message')} tip={t('Fermer')} onClick={() => setSkipped(undefined)} />
         </p>}
-        {!selection && current && (current.source !== 'local' || current.file) &&
-          <PersonalVote vote={preferences.byKey.get(mediaBookmarkKey(current))?.vote ?? 0}
-            disabled={!preferences.ready || preferences.busy}
-            onVote={vote => { void preferences.changeVote(current, vote); }} />}
       </section>
       {(!isShared || queue.entries.length > 0) && <section aria-labelledby="queue-title" hidden={!isShared && !inStudio} className={studioOpen ? 'studio-open' : undefined}>
-        <div className="queue-heading">
+        <div className="queue-heading queue-toolbar">
           <h2 id="queue-title">{studioOpen ? t('Créer') : t('File de lecture')}</h2>
-          <div className="queue-actions">
-          {!isShared &&
-            <button type="button" className="secondary playlist-import"
-              aria-expanded={studioOpen} onClick={() => { setStudioStep(1); setOrganizing(value => !value); }}>
-              {studioOpen ? t('Terminer') : queue.entries.length ? t('Organiser') : t('Créer une playlist')}
-            </button>}
-          {!studioOpen && queue.entries.length > 0 && <label className="checkbox"><input type="checkbox" checked={queue.prefs.autoNext}
-            onChange={event => player.setAutoNext(event.currentTarget.checked)} /> {t('Enchaîner automatiquement')}</label>}
-          </div>
+          {!studioOpen && queue.entries.length > 0 && <small className="queue-position">{Math.max(1, queue.index + 1)} / {queue.entries.length}</small>}
+          {!isShared && !studioOpen && <LinkCheck key={route?.requestedId} entries={queue.entries} onRemove={id => removal.remove([id])} />}
+          {!studioOpen && <ThumbRecall media={queue.entries} />}
+          {!studioOpen && queue.entries.length > 0 && <ViewToggle view={queueView} onView={setQueueView} label={t('Affichage de la file')} />}
+          {/* Écouter ou organiser : le même couple d'icônes, au même endroit, pour passer de l'un à l'autre en un clic. */}
+          {!isShared && (studioOpen || queue.entries.length > 0
+            ? <div role="group" aria-label={t('Écouter ou organiser')} className="view-toggle mode-toggle">
+              <IconButton icon="headphones" label={t('Revenir à la lecture')} tip={t('Écouter')} aria-pressed={!studioOpen} onClick={() => setOrganizing(false)} />
+              <IconButton icon="pencil" label={t('Organiser')} tip={t('Organiser')} aria-pressed={studioOpen}
+                onClick={() => { if (!studioOpen) { setStudioStep(1); setOrganizing(true); } }} />
+            </div>
+            : <button type="button" className="secondary playlist-import" onClick={() => { setStudioStep(1); setOrganizing(true); }}>
+              <Icon name="plus" />{t('Créer une playlist')}
+            </button>)}
         </div>
-        {!isShared && !studioOpen && <LinkCheck key={route?.requestedId} entries={queue.entries} onRemove={id => player.removeMany([id])} />}
-        {!studioOpen && queue.entries.length > 0 && <PlaybackModes player={player} repeat={queue.prefs.repeat} count={queue.entries.length} />}
+        {!studioOpen && <ThumbPrompt media={queue.entries} />}
         {studioOpen
-          ? <QueueStudio entries={queue.entries} activeIndex={queue.index} view={studioView} onView={setStudioView} step={studioStep} onStep={changeStep} addSlot={addZone(t('Ajouter à la playlist'))}
-              onAdd={media => media.forEach(addFromCatalog)} onPlay={previewInStudio} onRemove={player.remove}
+          ? <QueueStudio entries={queue.entries} activeIndex={queue.index} view={queueView} onView={setQueueView} step={studioStep} onStep={changeStep} onDone={() => setOrganizing(false)} addSlot={addZone(t('Ajouter à la playlist'))}
+              onAdd={media => media.forEach(addFromCatalog)} onPlay={previewInStudio} onRemove={index => removal.remove([queue.entries[index].id])}
               onAttach={chooseFile} saveTarget={setStudioSave} onRename={player.rename} onMove={player.move}
-              onRemoveMany={player.removeMany} onMoveMany={player.moveMany} />
-          : queue.entries.length > 0 && <ol className="queue">
+              onRemoveMany={removal.remove} onMoveMany={player.moveMany} />
+          : queue.entries.length > 0 && <ol className="queue" data-view={queueView}>
           {queue.entries.map((entry, index) => {
-            const key = mediaBookmarkKey(entry);
-            const favorite = Boolean(preferences.byKey.get(key)?.favorite);
-            return <GestureRow key={entry.id} onSwipeLeft={isShared ? undefined : () => player.remove(index)}><button type="button" aria-current={index === queue.index ? 'true' : undefined}
-              onClick={() => player.dispatch({ type: 'select', index, requestPlay: true })}>
-              <span>{entry.title}</span><small>{entry.source === 'local' && !entry.file ? t('À rattacher') : t(sourceLabel(entry))}</small>
-            </button>
-              {entry.source === 'local' && !entry.file && <button type="button" className="secondary queue-remove"
-                aria-label={t('Rattacher le fichier {value}', { value: entry.displayName || entry.title })}
-                onClick={() => chooseFile(entry.id)}>{t('Rattacher')}</button>}
-              {!selection && (entry.source !== 'local' || entry.file) && <button type="button" className="secondary queue-remove bookmark-star"
-                aria-label={t('Favori : {title}', { title: entry.title })} title={favorite ? t('Retirer des favoris') : t('Ajouter aux favoris')}
+            const favorite = Boolean(preferences.byKey.get(mediaBookmarkKey(entry))?.favorite);
+            const missing = entry.source === 'local' && !entry.file;
+            const isCurrent = index === queue.index;
+            return <GestureRow key={entry.id} {...drag.rowProps(entry.id)} current={isCurrent} onSwipeLeft={isShared ? undefined : () => removal.remove([entry.id])}>
+              {!isShared && drag.grip(entry)}
+              <button type="button" className="queue-play" aria-current={isCurrent ? 'true' : undefined}
+                onClick={() => player.dispatch({ type: 'select', index, requestPlay: true })}>
+                <QueueItem media={entry} current={isCurrent} playing={queue.state === 'playing'} favorite={!selection && favorite} />
+              </button>
+              {missing && <IconButton icon="upload" className="queue-attach" tip={t('Rattacher le fichier')}
+                label={t('Rattacher le fichier {value}', { value: entry.displayName || entry.title })} onClick={() => chooseFile(entry.id)} />}
+              {!selection && !missing && <IconButton icon="star" filled={favorite} className="queue-extra"
+                label={t('Favori : {title}', { title: entry.title })} tip={favorite ? t('Retirer des favoris') : t('Ajouter aux favoris')}
                 aria-pressed={favorite} disabled={!preferences.ready || preferences.busy}
-                onClick={() => { void preferences.changeFavorite(entry, !favorite); }}><Icon name="star" filled={favorite} /></button>}
-              {!selection && (entry.source !== 'local' || entry.file) && <MediaMenu media={entry} {...menuContext} />}
-              {!isShared && <IconButton icon="x" className="queue-remove" tip={t('Retirer')}
-                label={t('Retirer {title} de la file', { title: entry.title })} onClick={() => player.remove(index)} />}
+                onClick={() => { void preferences.changeFavorite(entry, !favorite); }} />}
+              {!selection && <MediaMenu media={entry} {...menuContext}
+                actions={isShared ? undefined : {
+                  playNext: isCurrent || !current ? undefined : () => player.move(entry.id, current.id, 'after'),
+                  toStart: index > 0 ? () => player.moveMany([entry.id], 'start') : undefined,
+                  toEnd: index < queue.entries.length - 1 ? () => player.moveMany([entry.id], 'end') : undefined,
+                  remove: () => removal.remove([entry.id]), removeLabel: t('Retirer de la file'),
+                }} />}
+              {!isShared && <IconButton icon="x" className="queue-extra" tip={t('Retirer')}
+                label={t('Retirer {title} de la file', { title: entry.title })} onClick={() => removal.remove([entry.id])} />}
             </GestureRow>;
           })}
         </ol>}
+        {!studioOpen && <p className="sr-only" aria-live="polite">{drag.announcement}</p>}
+        {!isShared && <UndoNotice removal={removal} />}
         {!isShared && !studioOpen && addZone(t('Ajouter des médias'))}
       </section>}
       {!isShared && <div className="workspace-sections" hidden={!inStudio || studioOpen}>
         <Playlists entries={queue.entries} autoNext={queue.prefs.autoNext} initialDraft={initialDraft}
-          studioSave={studioOpen ? studioSave : null} studioStep={studioOpen ? studioStep : undefined} requestedId={route?.requestedId} autoPublish={route?.autoPublish} onOpen={(entries, autoNext) => {
-            setOrganizing(false);
+          studioSave={studioOpen ? studioSave : null} studioStep={studioOpen ? studioStep : undefined} requestedId={route?.requestedId} autoPublish={route?.autoPublish}
+          requestedLibraryId={view === 'studio' ? route?.libraryId : undefined} editAppearance={Boolean(route?.appearance)} onOpen={(entries, autoNext) => {
+            setOrganizing(editAppearance);
+            removal.clear();
             player.replaceQueue(entries, autoNext);
           }} />
         <MediaCatalog onAdd={addFromCatalog} />
@@ -536,7 +575,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
       </div>}
       {!isShared && view === 'settings' && <WorkspaceSettings />}
       {!isShared && view === 'explorer' && <Explore onPlay={player.playSaved} menu={{ ...menuContext, actions: { playNext: media => player.playNext(queueCopy(media)), queue: addFromCatalog } }} />}
-      {!isShared && view === 'share' && <ShareHub key={route?.requestedId} initialId={route?.requestedId} />}
+      {!isShared && view === 'share' && <ShareHub key={route?.requestedId ?? route?.libraryId} initialId={route?.requestedId} initialLibraryId={route?.libraryId} />}
       {!isShared && view === 'library' && <>
         <LibraryOverview key={route?.libraryId} selectedId={route?.libraryId} favorites={preferences.favorites?.length ?? 0} waiting={watchLater.items?.length ?? 0} history={history.length} shelf={route?.shelf} />
         {route?.shelf === 'favorites' && favoritesShelf}
@@ -649,7 +688,7 @@ function Router() {
   const hash = useSyncExternalStore(subscribeRoute, () => location.hash);
   const [path, query] = hash.slice(1).split('?', 2);
   const params = new URLSearchParams(query);
-  if (path === '/mediatheque') return <PublicLibrary key={hash} source={params.get('src') ?? ''} expectedId={params.get('follow') ?? undefined} />;
+  if (path === '/mediatheque') return <PublicLibrary key={hash} source={params.get('src') ?? ''} expectedId={params.get('follow') ?? undefined} copy={params.get('copie') ?? undefined} />;
   const source = path === '/open' ? params.get('src') ?? '' : undefined;
   const expectedId = source === undefined ? undefined : params.get('follow') ?? undefined;
   if (source !== undefined) return <App key={hash} sharedSource={source} expectedId={expectedId} />;
@@ -663,9 +702,11 @@ function Router() {
   const section = params.get('section');
   const route: WorkspaceRoute = !hash || path === '/explorer' ? { view: 'explorer' }
     : path === '/parametres' ? { view: 'settings' }
-    : path === '/partager' ? { view: 'share', requestedId: params.get('playlist') ?? undefined }
+    : path === '/partager' ? { view: 'share', requestedId: params.get('playlist') ?? undefined, libraryId: params.get('mediatheque') ?? undefined }
     : path === '/bibliotheque' ? { view: 'library', libraryId: params.get('mediatheque') ?? undefined, shelf: section === 'favoris' ? 'favorites' : section === 'plus-tard' ? 'later' : section === 'historique' ? 'history' : undefined }
     : { view: 'studio', requestedId: path === '/studio' ? params.get('playlist') ?? undefined : undefined,
+      libraryId: path === '/studio' ? params.get('mediatheque') ?? undefined : undefined,
+      appearance: path === '/studio' && params.get('apparence') === '1',
       autoPublish: path === '/studio' && params.get('partager') === '1',
       panel: path === '/studio' && params.get('outil') === 'sauvegarde' ? 'backup' : undefined,
       create: path === '/' && params.get('ajouter') === '1',

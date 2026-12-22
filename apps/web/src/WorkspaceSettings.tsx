@@ -3,6 +3,7 @@ import { changeWorkspaceSettings, useWorkspaceSettings, type Theme } from './wor
 import { showInstallPrompt, useInstallAvailability, manualInstallHint } from './pwa-install';
 import { eraseAllLocalData } from './erase-data';
 import { getLocalePreference, setLocalePreference, t, useLocale, type LocalePreference } from './i18n';
+import { Choices } from './Choices';
 import { Icon } from './Icon';
 import { InfoTip } from './InfoTip';
 import { Bookmarklet } from './Bookmarklet';
@@ -43,16 +44,16 @@ export function WorkspaceSettings() {
     <h2 id="settings-title">{t('Paramètres')}</h2>
     <div className="settings-group">
       <h3><Icon name="settings" /> {t('Apparence')}</h3>
-      <label className="setting-select">{t('Thème')}<select value={settings.theme} onChange={event => save({ theme: event.currentTarget.value as Theme })}>
-        <option value="system">{t('Selon le système')}</option>
-        <option value="light">{t('Clair')}</option>
-        <option value="dark">{t('Sombre')}</option>
-      </select></label>
-      <label className="setting-select">{t('Langue')}<select value={getLocalePreference()} onChange={event => setLocalePreference(event.currentTarget.value as LocalePreference)}>
-        <option value="auto">{t('Selon l’appareil')}</option>
-        <option value="fr">Français</option>
-        <option value="en">English</option>
-      </select></label>
+      <Choices className="setting-choices" legend={t('Thème')} value={settings.theme} onChange={value => save({ theme: value as Theme })} options={[
+        { value: 'system', label: t('Automatique'), icon: 'device' },
+        { value: 'light', label: t('Clair'), icon: 'sun' },
+        { value: 'dark', label: t('Sombre'), icon: 'moon' },
+      ]} />
+      <Choices className="setting-choices" legend={t('Langue')} value={getLocalePreference()} onChange={value => setLocalePreference(value as LocalePreference)} options={[
+        { value: 'auto', label: t('Automatique'), icon: 'device' },
+        { value: 'fr', label: 'Français' },
+        { value: 'en', label: 'English' },
+      ]} />
     </div>
     <div className="settings-group">
       <h3><Icon name="play" /> {t('Lecture')}</h3>

@@ -1,11 +1,13 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { coverTypes, isLibraryColor, libraryColors, type Branding, type LibraryColor } from '../../../packages/storage/src/library-identity';
+import { coverTypes, type Branding, type LibraryColor } from '../../../packages/storage/src/library-identity';
+import { ColorChoices } from './Choices';
 import { Icon } from './Icon';
 import { BrandingFields } from './BrandingFields';
 import {
   DEFAULT_LIBRARY, type LibraryDetails, type MediaLibrary, type PlaylistSummary, playlistLibraryId,
 } from '../../../packages/storage/src/playlists';
 import { prepareLibraryCover } from './library-cover';
+import { IconButton } from './IconButton';
 import { t } from './i18n';
 import { InfoTip } from './InfoTip';
 
@@ -13,6 +15,8 @@ type Props = {
   libraries: MediaLibrary[];
   playlists: PlaylistSummary[];
   selected: string;
+  /** Médiathèque dont l'apparence doit s'ouvrir tout de suite (lien venu de Partager). */
+  editId?: string;
   busy: boolean;
   onSelect(id: string): void;
   onSave(details: LibraryDetails, previous?: MediaLibrary): Promise<boolean>;
@@ -78,26 +82,21 @@ function LibraryForm({ previous, busy, onSave, onClose }: {
         <textarea name="description" rows={3} maxLength={400} defaultValue={previous?.description} readOnly={busy} />
       </label>
       <label>{t('Crédit ou signature')}<input name="credit" maxLength={120} defaultValue={previous?.credit} readOnly={busy} /></label>
-      <label>{t('Couleur de la médiathèque')}<select value={color} disabled={busy} onChange={event => {
-        const value = event.currentTarget.value;
-        if (isLibraryColor(value)) setColor(value);
-      }}>
-        {libraryColors.map(option => <option key={option.id} value={option.id}>{t(option.name)}</option>)}
-      </select></label>
+      <ColorChoices legend={t('Couleur de la médiathèque')} value={color} disabled={busy} onChange={value => { if (value) setColor(value); }} />
       <label>{t('Image de couverture')}<input type="file" accept={coverTypes.join(',')} disabled={pending}
         aria-describedby="library-cover-hint" onChange={event => void pickCover(event)} /></label>
       <p id="library-cover-hint">{t('JPEG, PNG ou WebP, 8 Mo maximum. L’image est stockée dans ce navigateur.')}</p>
       {preparing && <p aria-live="polite">{t('Préparation de l’image…')}</p>}
       {error && <p role="alert">{error}</p>}
-      <BrandingFields value={branding} idPrefix="library" disabled={busy} onChange={setBranding} />
+      <BrandingFields value={branding} name={name} idPrefix="library" disabled={busy} onChange={setBranding} />
       <div className="library-preview" data-library-color={color}>
         {cover && <Cover file={cover} />}
         <strong>{name.trim() || t('Aperçu de la médiathèque')}</strong>
       </div>
-      {cover && <button type="button" className="secondary" disabled={pending} onClick={() => {
+      {cover && <IconButton icon="trash" disabled={pending} label={t('Retirer la couverture')} tip={t('Retirer la couverture')} onClick={() => {
         setCover(undefined);
         setError('');
-      }}>{t('Retirer la couverture')}</button>}
+      }} />}
     </details>
     <div className="controls">
       <button type="submit" disabled={pending || !name.trim()}>{previous ? t('Enregistrer la médiathèque') : t('Créer la médiathèque')}</button>
@@ -106,8 +105,15 @@ function LibraryForm({ previous, busy, onSave, onClose }: {
   </form>;
 }
 
-export function MediaLibraries({ libraries, playlists, selected, busy, onSelect, onSave, onDuplicate, onArchive, onDelete }: Props) {
+export function MediaLibraries({ libraries, playlists, selected, editId, busy, onSelect, onSave, onDuplicate, onArchive, onDelete }: Props) {
   const [form, setForm] = useState<{ previous?: MediaLibrary }>();
+  const editable = editId === DEFAULT_LIBRARY ? undefined : libraries.find(item => item.id === editId && !item.archived);
+  const [edited, setEdited] = useState(false);
+  useEffect(() => {
+    if (edited || !editable) return;
+    setEdited(true);
+    setForm({ previous: editable });
+  }, [edited, editable]);
   const active = libraries.filter(item => !item.archived);
   const archives = libraries.filter(item => item.archived);
   const archivedIds = new Set(archives.map(item => item.id));
@@ -123,8 +129,7 @@ export function MediaLibraries({ libraries, playlists, selected, busy, onSelect,
     <div className="media-libraries">
       <div className="queue-heading">
         <h3 id="media-libraries-title">{t('Médiathèques')} <InfoTip topic={t('Médiathèques')}>{t('Une médiathèque regroupe plusieurs playlists, comme un dossier. Tu peux la publier d’un seul coup.')}</InfoTip></h3>
-        <button type="button" className="secondary playlist-import" disabled={busy}
-          onClick={() => setForm({})}>{t('Nouvelle médiathèque')}</button>
+        <IconButton icon="plus" disabled={busy} label={t('Nouvelle médiathèque')} tip={t('Nouvelle médiathèque')} onClick={() => setForm({})} />
       </div>
       <div className="library-filters" role="group" aria-labelledby="media-libraries-title">
         <button type="button" className="secondary" aria-pressed={selected === 'all'}
@@ -136,7 +141,7 @@ export function MediaLibraries({ libraries, playlists, selected, busy, onSelect,
           return <button key={item.id} type="button" className="secondary" aria-pressed={selected === item.id}
             data-library-color={item.color} disabled={busy} onClick={() => { setForm(undefined); onSelect(item.id); }}>
             {item.cover && <Cover file={item.cover} />}
-            <span>{item.name}</span><small>{t('{count, plural, one {# playlist} other {# playlists}}', { count: count })}</small>
+            <span>{t(item.name)}</span><small>{t('{count, plural, one {# playlist} other {# playlists}}', { count: count })}</small>
           </button>;
         })}
       </div>
@@ -145,14 +150,14 @@ export function MediaLibraries({ libraries, playlists, selected, busy, onSelect,
         {current.credit && <small>{current.credit}</small>}
       </div>}
       {current && current.id !== DEFAULT_LIBRARY && !form && <div className="controls">
-        <button type="button" className="secondary" disabled={busy}
-          onClick={() => setForm({ previous: current })}>{t('Personnaliser la médiathèque')}</button>
-        <button type="button" className="secondary" disabled={busy}
-          onClick={() => onDuplicate(current.id)}>{t('Dupliquer la médiathèque')}</button>
-        <button type="button" className="secondary" disabled={busy}
-          onClick={() => onArchive(current.id, true)}>{t('Archiver la médiathèque')}</button>
-        {!counts.get(current.id) && <button type="button" className="secondary" disabled={busy}
-          onClick={() => onDelete(current.id)}>{t('Supprimer la médiathèque vide')}</button>}
+        <IconButton icon="pencil" disabled={busy} label={t('Personnaliser la médiathèque')} tip={t('Personnaliser')}
+          onClick={() => setForm({ previous: current })} />
+        <IconButton icon="copy" disabled={busy} label={t('Dupliquer la médiathèque')} tip={t('Dupliquer')}
+          onClick={() => onDuplicate(current.id)} />
+        <IconButton icon="archive" disabled={busy} label={t('Archiver la médiathèque')} tip={t('Archiver')}
+          onClick={() => onArchive(current.id, true)} />
+        {!counts.get(current.id) && <IconButton icon="trash" className="danger" disabled={busy} label={t('Supprimer la médiathèque vide')} tip={t('Supprimer')}
+          onClick={() => onDelete(current.id)} />}
       </div>}
       {archives.length > 0 && <details className="library-archives">
         <summary>{t('Médiathèques archivées (')}{archives.length})</summary>
@@ -161,15 +166,19 @@ export function MediaLibraries({ libraries, playlists, selected, busy, onSelect,
             const count = counts.get(item.id) ?? 0;
             return <li key={item.id}>
               <span>{item.name} <small>· {t('{count, plural, one {# playlist} other {# playlists}}', { count: count })}</small></span>
-              <button type="button" className="secondary" disabled={busy}
-                aria-label={t('Restaurer la médiathèque {name}', { name: item.name })}
-                onClick={() => onArchive(item.id, false)}>{t('Restaurer')}</button>
+              <IconButton icon="history" disabled={busy} label={t('Restaurer la médiathèque {name}', { name: item.name })} tip={t('Restaurer')}
+                onClick={() => onArchive(item.id, false)} />
             </li>;
           })}
         </ul>
       </details>}
       {form && <LibraryForm key={form.previous?.id ?? 'new'} previous={form.previous} busy={busy}
-        onSave={onSave} onClose={() => setForm(undefined)} />}
+        onSave={async (details, previous) => {
+          const saved = await onSave(details, previous);
+          // Venu de Partager : on y retourne, il ne reste qu'à copier le lien.
+          if (saved && previous && previous.id === editId) location.hash = '#/partager?' + new URLSearchParams({ mediatheque: editId });
+          return saved;
+        }} onClose={() => setForm(undefined)} />}
     </div>
   );
 }

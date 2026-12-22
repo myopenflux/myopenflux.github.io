@@ -4,6 +4,7 @@ import type { Media } from '../../../packages/player/src/media';
 import {
   mediaPreferences, setFavorite, setMediaVote, type MediaPreference, type Vote,
 } from '../../../packages/storage/src/playlists';
+import { IconButton } from './IconButton';
 import { t } from './i18n';
 
 export function useMediaPreferences() {
@@ -64,11 +65,11 @@ export function PersonalVote({ vote, disabled, onVote }: {
   onVote(vote: Vote): void;
 }) {
   return (
-    <div className="controls personal-vote" role="group" aria-label={t('Vote personnel')}>
-      <button type="button" className="secondary" disabled={disabled}
-        aria-pressed={vote === 1} onClick={() => onVote(vote === 1 ? 0 : 1)}>{t('J’aime')}</button>
-      <button type="button" className="secondary" disabled={disabled}
-        aria-pressed={vote === -1} onClick={() => onVote(vote === -1 ? 0 : -1)}>{t('Je n’aime pas')}</button>
+    <div className="personal-vote" role="group" aria-label={t('Vote personnel')}>
+      <IconButton icon="like" label={t('J’aime')} tip={t('J’aime')} filled={vote === 1} disabled={disabled}
+        aria-pressed={vote === 1} onClick={() => onVote(vote === 1 ? 0 : 1)} />
+      <IconButton icon="dislike" label={t('Je n’aime pas')} tip={t('Je n’aime pas')} filled={vote === -1} disabled={disabled}
+        aria-pressed={vote === -1} onClick={() => onVote(vote === -1 ? 0 : -1)} />
     </div>
   );
 }
