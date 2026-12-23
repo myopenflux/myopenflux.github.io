@@ -17,6 +17,7 @@ import { IconButton } from './IconButton';
 import { ViewToggle } from './QueueList';
 import { MediaThumb, PlaylistCard } from './Thumb';
 import { CopyLink } from './CopyLink';
+import { CollectionMenu, DeleteDialog, type DeleteTarget } from './DeleteCollection';
 import { planShare, type SharePlan } from '../../../packages/sharing/src/share-link';
 import { downloadBlob } from './download';
 import { t } from './i18n';
@@ -49,10 +50,26 @@ function playlistHref(id: string) {
   return '#/studio?' + new URLSearchParams({ playlist: id });
 }
 
+function shareHref(params: { playlist: string } | { mediatheque: string }) {
+  return '#/partager?' + new URLSearchParams(params);
+}
+
+function PlaylistTile({ playlist, catalog, prefix, onDelete }: {
+  playlist: LibraryIndex['playlists'][number]; catalog: Map<string, { media: Media }>; prefix?: string; onDelete(target: DeleteTarget): void;
+}) {
+  return <li className="media-tile">
+    <PlaylistCard playlist={playlist} catalog={catalog} href={playlistHref(playlist.id)} prefix={prefix} />
+    <CollectionMenu name={playlist.name} shareHref={shareHref({ playlist: playlist.id })}
+      deleteLabel={t('Supprimer la playlist {name}', { name: playlist.name })} onDelete={() => onDelete({ playlist })} />
+  </li>;
+}
+
 function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Media): void; menu?: MenuContext }) {
   const [criteria, setCriteria] = useState<SelectionCriteria>({ query: '' });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [deleting, setDeleting] = useState<DeleteTarget>();
+  const [deleted, setDeleted] = useState('');
   const [view, setViewState] = useState<View>(storedView);
   const [sort, setSort] = useState<Sort>('default');
   const [mediaLimit, setMediaLimit] = useState(MEDIA_STEP);
@@ -108,16 +125,16 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
         setSaved(true);
       }} />}
     {!filtering && <ExampleRow />}
+    <DeleteDialog target={deleting} onClose={() => setDeleting(undefined)} onDeleted={setDeleted} />
+    <p className="playlist-message" aria-live="polite">{deleted}</p>
     {!playlists.length && !media.length && <p aria-live="polite">
       {filtering ? t('Aucun résultat pour cette recherche.') : t('Tes playlists et les médias de ton catalogue s’afficheront ici.')}
     </p>}
     {sortedPlaylists.length > 0 && <>
       <h3>{t('Playlists')}</h3>
       <ul className="browse-grid" data-view={view}>
-        {sortedPlaylists.slice(0, playlistLimit).map(playlist => <li key={playlist.id}>
-          <PlaylistCard playlist={playlist} catalog={catalog} href={playlistHref(playlist.id)}
-            prefix={libraries.get(playlist.libraryId) + ' · '} />
-        </li>)}
+        {sortedPlaylists.slice(0, playlistLimit).map(playlist => <PlaylistTile key={playlist.id} playlist={playlist} catalog={catalog}
+          prefix={libraries.get(playlist.libraryId) + ' · '} onDelete={setDeleting} />)}
       </ul>
       {sortedPlaylists.length > playlistLimit && <button type="button" className="secondary show-more"
         onClick={() => setPlaylistLimit(limit => limit + PLAYLIST_STEP)}>{t('Afficher plus')}</button>}
@@ -298,6 +315,8 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [deleting, setDeleting] = useState<DeleteTarget>();
+  const [deleted, setDeleted] = useState('');
   async function createLibrary(details: LibraryDetails) {
     setBusy(true);
     setCreateError('');
@@ -331,21 +350,27 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
     </div>
     {!shelf && (error ? <p role="alert">{t('Impossible de charger les collections dans ce navigateur.')}</p>
       : data ? <>
+        <DeleteDialog target={deleting} onClose={() => setDeleting(undefined)} onDeleted={setDeleted} />
         <h3>{t('Mes médiathèques')}</h3>
         <p className="hint">{t('Une médiathèque regroupe tes playlists par thème.')}</p>
         {creating && <LibraryForm busy={busy} onSave={createLibrary} onClose={() => { setCreating(false); setCreateError(''); }} />}
         {createError && <p role="alert">{createError}</p>}
+        <p className="playlist-message" aria-live="polite">{deleted}</p>
         <ul className="browse-grid">
           <li><button type="button" className="secondary browse-card new-library" aria-expanded={creating}
             onClick={() => { setCreateError(''); setCreating(value => !value); }}><Icon name="plus" /><strong>{t('Nouvelle médiathèque')}</strong></button></li>
           {data.libraries.map(library => {
             const count = counts.get(library.id) ?? 0;
-            return <li key={library.id}>
+            return <li key={library.id} className="media-tile library-tile">
               <button type="button" className="secondary browse-card" data-library-color={library.color}
                 aria-pressed={library.id === selected} onClick={() => setSelected(library.id)}>
                 {library.cover && <Cover file={library.cover} />}
                 <strong>{t(library.name)}</strong><small>{t('{count, plural, one {# playlist} other {# playlists}}', { count: count })}</small>
               </button>
+              {library.id !== DEFAULT_LIBRARY && <CollectionMenu name={library.name}
+                shareHref={count > 0 ? shareHref({ mediatheque: library.id }) : undefined}
+                deleteLabel={t('Supprimer la médiathèque {name}', { name: library.name })}
+                onDelete={() => setDeleting({ library, playlists: data.playlists.filter(playlist => playlist.libraryId === library.id) })} />}
             </li>;
           })}
         </ul>
@@ -356,10 +381,8 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
           {playlists.length > 0 && <p><a className="button-link" href={'#/partager?' + new URLSearchParams({ mediatheque: current.id })}>
             <Icon name="share" /> {t('Partager la médiathèque')}</a></p>}
           {playlists.length ? <ul className="browse-grid" data-view="grid">
-            {playlists.map(playlist => <li key={playlist.id}>
-              <PlaylistCard playlist={playlist} catalog={new Map(data.catalog.map(item => [item.key, item]))}
-                href={playlistHref(playlist.id)} />
-            </li>)}
+            {playlists.map(playlist => <PlaylistTile key={playlist.id} playlist={playlist}
+              catalog={new Map(data.catalog.map(item => [item.key, item]))} onDelete={setDeleting} />)}
           </ul> : <p>{t('Cette médiathèque est vide.')} <a href={'#/studio?' + new URLSearchParams({ mediatheque: current.id })}>{t('Y ranger des playlists')}</a></p>}
         </div>}
         <SmartPlaylists data={data} />

@@ -5,6 +5,7 @@ import {
   readLibraryIndex, savePlaylist, setAiGenerated, setPlaylistMembership,
 } from '../../../packages/storage/src/playlists';
 import { Icon } from './Icon';
+import { ItemMenu } from './ItemMenu';
 import { t } from './i18n';
 import type { useMediaPreferences } from './MediaPreferences';
 import type { useWatchLater } from './WatchLater';
@@ -36,26 +37,12 @@ export function MediaMenu({ media, preferences, watchLater, actions, onPickPlayl
   onNotice?(message: string): void;
   children?: ReactNode;
 }) {
-  const menu = useRef<HTMLDetailsElement>(null);
   const key = mediaBookmarkKey(media);
   const record = preferences?.byKey.get(key);
   const favorite = Boolean(record?.favorite);
   const later = Boolean(watchLater?.keys.has(key));
   const ai = Boolean(record?.ai);
   const canSave = playable(media);
-
-  useEffect(() => {
-    function close(event: PointerEvent) {
-      if (menu.current?.open && event.target instanceof Node && !menu.current.contains(event.target)) menu.current.open = false;
-    }
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, []);
-
-  function run(action: () => void) {
-    menu.current?.removeAttribute('open');
-    action();
-  }
 
   async function copyLink() {
     if (media.source === 'local') return;
@@ -67,20 +54,8 @@ export function MediaMenu({ media, preferences, watchLater, actions, onPickPlayl
     }
   }
 
-  return <details ref={menu} className="item-menu" onToggle={event => {
-    // Ouvre vers le haut quand le menu dépasserait le bas de l'écran (barre du lecteur comprise).
-    const element = event.currentTarget;
-    element.removeAttribute('data-up');
-    const list = element.querySelector('.item-menu-list');
-    if (element.open && list && list.getBoundingClientRect().bottom > window.innerHeight - 96) element.setAttribute('data-up', '');
-  }} onKeyDown={event => {
-    if (event.key === 'Escape') {
-      menu.current?.removeAttribute('open');
-      menu.current?.querySelector('summary')?.focus();
-    }
-  }}>
-    <summary aria-label={t('Actions : {title}', { title: media.title })} title={t('Plus d’actions')}><Icon name="more" /></summary>
-    <div className="item-menu-list">
+  return <ItemMenu label={t('Actions : {title}', { title: media.title })}>
+    {run => <>
       {actions?.playNext && canSave && <button type="button" onClick={() => run(() => actions.playNext!(media))}>
         <Icon name="next" />{t('Lire ensuite')}</button>}
       {actions?.queue && canSave && <button type="button" onClick={() => run(() => actions.queue!(media))}>
@@ -110,8 +85,8 @@ export function MediaMenu({ media, preferences, watchLater, actions, onPickPlayl
       {children}
       {actions?.remove && <button type="button" className="danger" onClick={() => run(actions.remove!)}>
         <Icon name="x" />{actions.removeLabel ?? t('Retirer')}</button>}
-    </div>
-  </details>;
+    </>}
+  </ItemMenu>;
 }
 
 // Ce qu'une liste de médias transmet à chaque menu « ⋯ ».

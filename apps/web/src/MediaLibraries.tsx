@@ -22,7 +22,7 @@ type Props = {
   onSave(details: LibraryDetails, previous?: MediaLibrary): Promise<boolean>;
   onDuplicate(id: string): void;
   onArchive(id: string, archived: boolean): void;
-  onDelete(id: string): void;
+  onDelete(library: MediaLibrary): void;
 };
 
 export function Cover({ file }: { file: File }) {
@@ -158,8 +158,8 @@ export function MediaLibraries({ libraries, playlists, selected, editId, busy, o
           onClick={() => onDuplicate(current.id)} />
         <IconButton icon="archive" disabled={busy} label={t('Archiver la médiathèque')} tip={t('Archiver')}
           onClick={() => onArchive(current.id, true)} />
-        {!counts.get(current.id) && <IconButton icon="trash" className="danger" disabled={busy} label={t('Supprimer la médiathèque vide')} tip={t('Supprimer')}
-          onClick={() => onDelete(current.id)} />}
+        <IconButton icon="trash" className="danger" disabled={busy} label={t('Supprimer la médiathèque')} tip={t('Supprimer')}
+          onClick={() => onDelete(current)} />
       </div>}
       {archives.length > 0 && <details className="library-archives">
         <summary>{t('Médiathèques archivées (')}{archives.length})</summary>

@@ -135,7 +135,7 @@ La page partagée d’une médiathèque affiche sa description, son crédit et d
 
 « Copier le lien » crée un lien court : le contenu est chiffré dans ton navigateur, puis confié à is.gd, qui ne peut pas le lire. Dans un e-mail ou un document, le lien s’affiche sous le nom de la playlist ou de la médiathèque. Si is.gd ne répond pas, un lien plus long est copié à la place, avec les titres raccourcis s’il le faut. « Lien complet, sans is.gd » ne dépend d’aucun service. En développement (adresse locale), seul le lien complet est disponible.
 
-Pour déplacer une playlist, change sa médiathèque dans sa ligne. Cette opération ne modifie ni son contenu ni sa version publique. Tu peux renommer tes médiathèques et supprimer celles qui sont vides. Les playlists suivies restent dans leur propre section.
+Pour déplacer une playlist, change sa médiathèque dans sa ligne. Cette opération ne modifie ni son contenu ni sa version publique. Pour supprimer une playlist ou une médiathèque, ouvre son menu « ⋯ » dans « Ma bibliothèque » (ou dans Explorer pour une playlist). Si la médiathèque contient des playlists, tu choisis de les garder, elles passent alors dans Général, ou de les supprimer aussi. Leurs médias restent dans Explorer. Les playlists suivies restent dans leur propre section.
 
 ## Intégrer le lecteur à un site
 

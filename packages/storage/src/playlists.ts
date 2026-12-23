@@ -168,11 +168,17 @@ export function saveLibrary(details: LibraryDetails, previous?: MediaLibrary) {
   }));
 }
 
-export function deleteLibrary(id: string) {
+// Supprime une médiathèque et les playlists de `discarded`. Toutes les autres, y compris celles ajoutées ou modifiées
+// entre-temps dans un autre onglet, sont rangées dans « Général » : rien ne disparaît sans avoir été montré.
+export function deleteLibrary(id: string, discarded: PlaylistSummary[] = []) {
   if (id === DEFAULT_LIBRARY) throw new Error('La médiathèque Général ne peut pas être supprimée.');
-  return db.transaction('rw', db.libraries, db.playlists, async () => {
-    if (await db.playlists.where('libraryId').equals(id).count()) {
-      throw new Error('Déplace d’abord les playlists de cette médiathèque.');
+  const known = new Map(discarded.map(playlist => [playlist.id, playlist.updatedAt]));
+  return db.transaction('rw', db.libraries, db.playlists, db.playlistBodies, async () => {
+    for (const playlist of await db.playlists.where('libraryId').equals(id).toArray()) {
+      if (known.get(playlist.id) === playlist.updatedAt) {
+        await db.playlists.delete(playlist.id);
+        await db.playlistBodies.delete(playlist.id);
+      } else await db.playlists.update(playlist.id, { libraryId: DEFAULT_LIBRARY });
     }
     await db.libraries.delete(id);
   });

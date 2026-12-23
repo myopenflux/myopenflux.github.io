@@ -258,8 +258,8 @@ test('met à jour, copie et supprime des playlists indépendantes', async ({ pag
   await name.fill('Copie');
   await page.getByRole('button', { name: 'Enregistrer une copie' }).click();
   await expect(page.getByRole('button', { name: 'Copie 1 média' })).toBeVisible();
-  page.once('dialog', dialog => dialog.accept());
   await (await rowMenu(page, 'Originale', 'Supprimer la playlist Originale')).click();
+  await page.getByRole('dialog', { name: 'Supprimer « Originale » ?' }).getByRole('button', { name: 'Supprimer la playlist' }).click();
   await expect(page.getByText('Playlist supprimée.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Originale 1 média' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Copie 1 média' })).toBeVisible();
@@ -1541,14 +1541,16 @@ test('classe une playlist dans une médiathèque sans modifier son fichier publi
   await page.getByLabel('Nom de la médiathèque').fill('Veille active');
   await page.getByRole('button', { name: 'Enregistrer la médiathèque' }).click();
   await expect(page.getByRole('button', { name: 'Veille active 1 playlist', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Supprimer la médiathèque vide' })).toHaveCount(0);
 
   await page.reload();
   await page.getByRole('button', { name: 'Veille active 1 playlist', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sélection du jour 1 média', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Plus d’actions pour Sélection du jour' }).click();
   await page.getByRole('menuitem', { name: 'Déplacer Sélection du jour vers « Général »' }).click();
-  await page.getByRole('button', { name: 'Supprimer la médiathèque vide' }).click();
+  await page.getByRole('button', { name: 'Supprimer la médiathèque', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Supprimer « Veille active » ?' });
+  await expect(confirmation.getByRole('radio')).toHaveCount(0); // vide : rien à choisir
+  await confirmation.getByRole('button', { name: 'Supprimer la médiathèque' }).click();
   await expect(page.getByRole('button', { name: /Veille active/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sélection du jour 1 média', exact: true })).toBeVisible();
 });

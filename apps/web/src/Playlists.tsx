@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { liveQuery } from 'dexie';
 import {
-  DEFAULT_LIBRARY, deleteLibrary, deletePlaylist, duplicateLibrary, mediaLibraries, movePlaylist, playlistLibraryId,
+  DEFAULT_LIBRARY, duplicateLibrary, mediaLibraries, movePlaylist, playlistLibraryId,
   playlistSummaries, readLibraryForPublication, readPlaylist, saveLibrary, savePlaylist, setLibraryArchived, writeEditorDraft,
   type EditorDraft, type MediaLibrary, type PlaylistSummary,
 } from '../../../packages/storage/src/playlists';
@@ -22,6 +22,7 @@ import type { importM3u } from './m3u';
 import { t } from './i18n';
 import { Icon } from './Icon';
 import { InfoTip } from './InfoTip';
+import { DeleteDialog, type DeleteTarget } from './DeleteCollection';
 
 type Props = {
   entries: Media[];
@@ -62,6 +63,7 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
   const [message, setMessage] = useState('');
   const [editorFeedback, setEditorFeedback] = useState(false);
   const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState<DeleteTarget>();
   const running = useRef(false);
   const draftExists = useRef(Boolean(initialDraft));
   const [draftResult, setDraftResult] = useState<{ snapshot: EditorDraft | undefined; state: 'saved' | 'error' }>();
@@ -75,8 +77,18 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
   const [m3uDestination, setM3uDestination] = useState(DEFAULT_LIBRARY);
 
   useEffect(() => {
+    let known = new Set<string>();
     const subscription = liveQuery(() => Promise.all([playlistSummaries(), mediaLibraries()])).subscribe({
-      next: ([playlists, spaces]) => { setLibrary(playlists); setLibraries(spaces); },
+      next: ([playlists, spaces]) => {
+        setLibrary(playlists);
+        setLibraries(spaces);
+        // La playlist ouverte vient d'être supprimée (ici, dans Ma bibliothèque ou dans un autre onglet) :
+        // sa file reste en place, à enregistrer comme une nouvelle playlist.
+        const ids = new Set(playlists.map(playlist => playlist.id));
+        const previous = known;
+        setActive(current => current && previous.has(current.id) && !ids.has(current.id) ? undefined : current);
+        known = ids;
+      },
       error: () => setError(t('Le navigateur n’a pas pu charger les playlists enregistrées.')),
     });
     return () => subscription.unsubscribe();
@@ -300,19 +312,6 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
     });
   }
 
-  function remove(playlist: PlaylistSummary) {
-    if (!window.confirm(t('Supprimer « {name} » de ce navigateur ?', { name: playlist.name }))) return;
-    void run(async () => {
-      await deletePlaylist(playlist);
-      if (publication?.id === 'public-' + playlist.id) setPublication(undefined);
-      if (playlist.id === active?.id) {
-        setActive(undefined);
-        setSavedQueue(undefined);
-      }
-      setMessage(t('Playlist supprimée.'));
-    });
-  }
-
   const feedback = <>
     {error && <p role="alert">{error}</p>}
     <p aria-live="polite" className="playlist-message">{busy ? t('Opération en cours…') : message}</p>
@@ -422,11 +421,9 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
           setPublication(undefined);
           setMessage(archived ? t('Médiathèque archivée.') : t('Médiathèque restaurée.'));
         }); }}
-        onDelete={id => { void run(async () => {
-          await deleteLibrary(id);
-          setFilter('all');
-          setMessage(t('Médiathèque supprimée.'));
-        }); }} />
+        onDelete={item => setDeleting({ library: item, playlists: library.filter(playlist => playlistLibraryId(playlist) === item.id) })} />
+      <DeleteDialog target={deleting} onClose={() => setDeleting(undefined)}
+        onDeleted={text => { setError(''); setEditorFeedback(false); setMessage(text); }} />
       {currentLibrary && visiblePlaylists.length > 0 && <fieldset className="publication-options library-pick">
         <legend>{t('Playlists à publier')}</legend>
         {visiblePlaylists.map(playlist => <label className="checkbox" key={playlist.id}>
@@ -470,7 +467,7 @@ export function Playlists({ entries, autoNext, onOpen, initialDraft, studioSave,
                   setMessage(t('Playlist déplacée.'));
                 }); },
               })),
-              { icon: 'trash', tip: t('Supprimer'), danger: true, label: t('Supprimer la playlist {name}', { name: playlist.name }), disabled: busy, onSelect: () => remove(playlist) },
+              { icon: 'trash', tip: t('Supprimer'), danger: true, label: t('Supprimer la playlist {name}', { name: playlist.name }), disabled: busy, onSelect: () => setDeleting({ playlist }) },
             ]} />
           </li>
         ))}
