@@ -49,12 +49,51 @@ test('l’adresse nue ouvre Explorer, même quand la bibliothèque est remplie',
   await expect(page.locator('.playlist-card')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Créer ma playlist' })).toBeInViewport({ ratio: 1 });
   expect(await page.locator('.browse-head').evaluate(head => head.scrollWidth - head.clientWidth)).toBeLessThanOrEqual(0);
-  // Les exemples passent sous les médias, et s'effacent pendant une recherche.
+  // Les exemples restent au-dessus des médias, et s'effacent pendant une recherche.
   const examples = page.locator('.example-libraries[data-compact] .example-library');
   await expect(examples).toHaveCount(4);
+  const [row, own] = await Promise.all([page.locator('.example-libraries').boundingBox(), page.locator('.playlist-card').boundingBox()]);
+  expect(row!.y + row!.height).toBeLessThanOrEqual(own!.y);
+  await expect(page.locator('.playlist-card')).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.getByRole('searchbox').fill('cuisine');
   await expect(examples).toHaveCount(0);
   await expect(page.locator('.playlist-card')).toHaveCount(1);
+});
+
+test('les exemples se masquent, restent masqués et reviennent depuis Paramètres', async ({ page }) => {
+  await page.goto('/#/exemple?id=reunion-cuisine');
+  await page.getByRole('button', { name: 'Enregistrer dans ma bibliothèque' }).click();
+  await expect(page.getByRole('button', { name: 'Enregistrée dans ta bibliothèque' })).toBeDisabled();
+  await page.evaluate(() => localStorage.setItem('mof-welcome-seen', '1'));
+  await page.goto('/#/explorer');
+  const examples = page.locator('.example-library');
+  const hide = page.getByRole('button', { name: 'Masquer les exemples' });
+  await hide.click();
+  await expect(examples).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Exemples masqués' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rétablir' })).toBeFocused();
+  await page.getByRole('button', { name: 'Rétablir' }).click();
+  await expect(examples).toHaveCount(4);
+  await hide.click();
+  await page.reload();
+  await expect(page.locator('.playlist-card')).toHaveCount(1);
+  await expect(examples).toHaveCount(0);
+
+  await page.goto('/#/parametres');
+  await page.getByLabel('Montrer les médiathèques d’exemple dans Explorer').check();
+  await page.goto('/#/explorer');
+  await expect(examples).toHaveCount(4);
+});
+
+test('une bibliothèque vide montre les exemples même s’ils ont été masqués', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mof-welcome-seen', '1');
+    localStorage.setItem('myopenflux-settings', '{"showExamples":false}');
+  });
+  await page.goto('/#/explorer');
+  await expect(page.locator('.example-library')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Masquer les exemples' })).toHaveCount(0);
 });
 
 test('un lien partagé ne déclenche pas la présentation', async ({ page }) => {

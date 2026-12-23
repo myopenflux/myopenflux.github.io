@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
 export type Theme = 'system' | 'light' | 'dark';
-type Settings = { theme: Theme; autoSkip: boolean; recordHistory: boolean; sourceThumbs: boolean; remoteBranding: boolean; thumbPromptDismissed: boolean };
+type Settings = { theme: Theme; autoSkip: boolean; recordHistory: boolean; sourceThumbs: boolean; remoteBranding: boolean; thumbPromptDismissed: boolean; showExamples: boolean };
 
 const key = 'myopenflux-settings';
-const defaults: Settings = { theme: 'system', autoSkip: false, recordHistory: true, sourceThumbs: false, remoteBranding: false, thumbPromptDismissed: false };
+const defaults: Settings = { theme: 'system', autoSkip: false, recordHistory: true, sourceThumbs: false, remoteBranding: false, thumbPromptDismissed: false, showExamples: true };
 const listeners = new Set<() => void>();
 
 function readSettings(): Settings {
@@ -17,6 +17,7 @@ function readSettings(): Settings {
       sourceThumbs: value?.sourceThumbs === true,
       remoteBranding: value?.remoteBranding === true,
       thumbPromptDismissed: value?.thumbPromptDismissed === true,
+      showExamples: value?.showExamples !== false,
     };
   } catch {
     return defaults;

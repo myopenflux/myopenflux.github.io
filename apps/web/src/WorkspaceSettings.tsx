@@ -93,6 +93,11 @@ export function WorkspaceSettings() {
     </div>
     <div className="settings-group">
       <h3><Icon name="sparkles" /> {t('Présentation')}</h3>
+      <div className="setting-row">
+        <label className="checkbox"><input type="checkbox" className="switch" checked={settings.showExamples}
+          onChange={event => save({ showExamples: event.currentTarget.checked })} /> {t('Montrer les médiathèques d’exemple dans Explorer')}</label>
+        <InfoTip topic={t('Médiathèques d’exemple')}>{t('Tant que ta bibliothèque est vide, les exemples restent affichés.')}</InfoTip>
+      </div>
       <button type="button" className="secondary" onClick={openWelcome}>{t('Revoir la présentation')}</button>
     </div>
     <div className="settings-group">

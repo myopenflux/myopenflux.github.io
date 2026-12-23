@@ -974,7 +974,14 @@ button.browse-card.shared-card:hover .shared-cover, button.browse-card.shared-ca
 /* Radios et podcasts n'ont pas de miniature : une icône par type, à la couleur de la playlist. */
 .thumb[data-look] { --thumb-a: color-mix(in srgb, var(--mof-accent) 60%, #0d0e12); --thumb-b: color-mix(in srgb, var(--mof-accent) 25%, #0d0e12); }
 @media (max-width: 68rem) { .example-libraries > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.example-libraries[data-compact] { margin-top: 2rem; }
+.example-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.example-head > h1, .example-head > h3 { margin: 0; }
+.example-head > .icon-button { margin: 0; border-color: transparent; }
+.example-head .tip { left: auto; right: 0; transform: none; }
+.examples-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: 1rem 0 0; color: var(--mof-text-muted); }
+.examples-hidden button { margin: 0; }
+.example-libraries[data-compact] { margin-top: .75rem; }
+.example-libraries[data-compact] > ul { margin-top: .35rem; }
 .example-libraries[data-compact] > ul { gap: .6rem; }
 .example-libraries[data-compact] .example-library { grid-template-columns: 3.5rem minmax(0, 1fr); align-content: center; align-items: center; padding: .5rem; border-radius: 12px; }
 .example-libraries[data-compact] .example-art { border-radius: 8px; }
@@ -985,5 +992,8 @@ button.browse-card.shared-card:hover .shared-cover, button.browse-card.shared-ca
   .example-library { grid-template-columns: 7.5rem minmax(0, 1fr); padding: .75rem; }
   .example-library .example-art { border-radius: 10px; }
   .example-text { padding: 0 0 0 .85rem; }
+  /* Une seule ligne à faire glisser : les médias de l'utilisateur restent visibles dessous. */
+  .example-libraries[data-compact] > ul { display: flex; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; padding-bottom: .4rem; }
+  .example-libraries[data-compact] > ul > li { flex: 0 0 min(15rem, 80%); scroll-snap-align: start; }
   .shared-hero:has(> .example-art) { align-items: start; gap: 1rem; }
 }

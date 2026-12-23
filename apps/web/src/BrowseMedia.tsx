@@ -2,7 +2,7 @@ import { ThumbPrompt } from './ThumbPrompt';
 import { ShareLibrary } from './ShareLibrary';
 import { shuffleHref } from './shuffle';
 import { AiBadge, MediaMenu, type MenuContext } from './MediaMenu';
-import { ExampleLibraries } from './ExampleLibraries';
+import { ExampleLibraries, ExampleRow } from './ExampleLibraries';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { liveQuery } from 'dexie';
 import type { Media } from '../../../packages/player/src/media';
@@ -107,6 +107,7 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
         setSaving(false);
         setSaved(true);
       }} />}
+    {!filtering && <ExampleRow />}
     {!playlists.length && !media.length && <p aria-live="polite">
       {filtering ? t('Aucun résultat pour cette recherche.') : t('Tes playlists et les médias de ton catalogue s’afficheront ici.')}
     </p>}
@@ -140,7 +141,6 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
       {media.length > mediaLimit && <button type="button" className="secondary show-more"
         onClick={() => setMediaLimit(limit => limit + MEDIA_STEP)}>{t('Afficher plus')}</button>}
     </>}
-    {!filtering && <ExampleLibraries compact />}
   </>;
 }
 

@@ -11,6 +11,7 @@ import { IconButton } from './IconButton';
 import { CopyLibrary, LibraryHero } from './PublicLibrary';
 import { WorkspaceDock } from './WorkspaceDock';
 import { t } from './i18n';
+import { changeWorkspaceSettings, useWorkspaceSettings } from './workspace-settings';
 
 const libraryHref = (library: ExampleLibrary) => '#/exemple-mediatheque?id=' + library.id;
 
@@ -43,10 +44,13 @@ function ExampleArt({ item }: { item: ExampleLibrary | ExamplePlaylist }) {
 
 const mediaCount = (count: number) => t('{count, plural, one {# média} other {# médias}}', { count });
 
-// Médiathèques à découvrir : en grand tant que la bibliothèque est vide, en petit sous les médias ensuite.
-export function ExampleLibraries({ heading: Heading = 'h3', compact }: { heading?: 'h1' | 'h3'; compact?: boolean }) {
+// Médiathèques à découvrir : en grand tant que la bibliothèque est vide, en rangée compacte au-dessus des médias ensuite.
+export function ExampleLibraries({ heading: Heading = 'h3', compact, onHide }: { heading?: 'h1' | 'h3'; compact?: boolean; onHide?(): void }) {
   return <section className="example-libraries" data-compact={compact || undefined} aria-labelledby="examples-title">
-    <Heading id="examples-title">{t('Découvrir avec une médiathèque d’exemple')}</Heading>
+    <div className="example-head">
+      <Heading id="examples-title">{t('Découvrir avec une médiathèque d’exemple')}</Heading>
+      {onHide && <IconButton icon="x" label={t('Masquer les exemples')} tip={t('Masquer')} onClick={onHide} />}
+    </div>
     <ul>{exampleLibraries.map(library => <li key={library.id}>
       <a className="example-library" href={libraryHref(library)}>
         <ExampleArt item={library} />
@@ -58,6 +62,21 @@ export function ExampleLibraries({ heading: Heading = 'h3', compact }: { heading
       </a>
     </li>)}</ul>
   </section>;
+}
+
+// Au-dessus des médias de l'utilisateur, qui peut masquer la rangée (réglage repris dans Paramètres).
+export function ExampleRow() {
+  const { showExamples } = useWorkspaceSettings();
+  const [hidden, setHidden] = useState(false);
+  function change(show: boolean) {
+    setHidden(!show);
+    try { changeWorkspaceSettings({ showExamples: show }); } catch { /* sans stockage : masqué jusqu'à la prochaine visite */ }
+  }
+  if (showExamples && !hidden) return <ExampleLibraries compact onHide={() => change(false)} />;
+  return hidden ? <p className="examples-hidden" role="status">
+    {t('Exemples masqués. Tu peux les réafficher dans Paramètres.')}
+    <button type="button" className="secondary" autoFocus onClick={() => change(true)}><Icon name="history" />{t('Rétablir')}</button>
+  </p> : null;
 }
 
 function ExampleTile({ playlist }: { playlist: ExamplePlaylist }) {
