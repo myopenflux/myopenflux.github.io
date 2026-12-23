@@ -49,6 +49,8 @@ test('l’adresse nue ouvre Explorer, même quand la bibliothèque est remplie',
   await expect(page.locator('.playlist-card')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Créer ma playlist' })).toBeInViewport({ ratio: 1 });
   expect(await page.locator('.browse-head').evaluate(head => head.scrollWidth - head.clientWidth)).toBeLessThanOrEqual(0);
+  // La question sur les aperçus, posée une seule fois, prend la moitié d'un petit écran : on y répond d'abord.
+  await page.getByRole('button', { name: 'Pas maintenant' }).click();
   // Les exemples restent au-dessus des médias, et s'effacent pendant une recherche.
   const examples = page.locator('.example-libraries[data-compact] .example-library');
   await expect(examples).toHaveCount(4);
