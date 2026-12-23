@@ -71,6 +71,7 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
     try { localStorage.setItem('mof-explore-view', next); } catch { /* préférence facultative */ }
   }
   const term = searchText(query.trim());
+  const filtering = Boolean(term || libraryId || kind || shelf || progress || criteria.excludeAi);
   const libraries = new Map(data.libraries.map(library => [library.id, t(library.name)]));
   const catalog = new Map(data.catalog.map(item => [item.key, item]));
   const scoped = data.playlists.filter(playlist => !libraryId || playlist.libraryId === libraryId);
@@ -91,6 +92,7 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
   return <>
     <div className="browse-head">
       <h2 id="explore-title">{t('Explorer')}</h2>
+      <CreateLink />
       {media.length > 1 && <a className="icon-button shuffle-icon" href={shuffleHref(criteria, 'explorer')} aria-label={t('Tout lire en aléatoire')}>
         <Icon name="shuffle" /><span className="tip" aria-hidden="true">{t('Tout lire en aléatoire')}</span></a>}
       <IconButton icon="sortAz" label={t('Trier de A à Z')} tip={t('Trier de A à Z')} aria-pressed={sort === 'title'}
@@ -106,7 +108,7 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
         setSaved(true);
       }} />}
     {!playlists.length && !media.length && <p aria-live="polite">
-      {term || libraryId || kind || shelf || progress || criteria.excludeAi ? t('Aucun résultat pour cette recherche.') : t('Tes playlists et les médias de ton catalogue s’afficheront ici.')}
+      {filtering ? t('Aucun résultat pour cette recherche.') : t('Tes playlists et les médias de ton catalogue s’afficheront ici.')}
     </p>}
     {sortedPlaylists.length > 0 && <>
       <h3>{t('Playlists')}</h3>
@@ -138,20 +140,12 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
       {media.length > mediaLimit && <button type="button" className="secondary show-more"
         onClick={() => setMediaLimit(limit => limit + MEDIA_STEP)}>{t('Afficher plus')}</button>}
     </>}
+    {!filtering && <ExampleLibraries compact />}
   </>;
 }
 
-function StartGuide() {
-  const steps = [
-    { href: '#/?ajouter=1', icon: 'plus', label: 'Ajouter', hint: 'Liens et fichiers' },
-    { href: '#/studio', icon: 'studio', label: 'Organiser', hint: 'Playlists et médiathèques' },
-    { href: '#/partager', icon: 'share', label: 'Partager', hint: 'Lien, site web ou fichier' },
-  ] as const;
-  return <nav className="start-guide" aria-label={t('Pour commencer')}>
-    <ul>{steps.map(step => <li key={step.href}><a href={step.href}>
-      <Icon name={step.icon} /><strong>{t(step.label)}</strong><small>{t(step.hint)}</small>
-    </a></li>)}</ul>
-  </nav>;
+function CreateLink() {
+  return <a className="button create-playlist" href="#/?ajouter=1"><Icon name="plus" />{t('Créer ma playlist')}</a>;
 }
 
 export function Explore({ onPlay, menu }: { onPlay(media: Media): void; menu?: MenuContext }) {
@@ -159,10 +153,10 @@ export function Explore({ onPlay, menu }: { onPlay(media: Media): void; menu?: M
   const installation = useInstallAvailability();
   const filled = !error && Boolean(data && (data.playlists.length || data.catalog.length));
   return <section className="browse" aria-labelledby="explore-title">
-    {!filled && <h2 id="explore-title">{t('Explorer')}</h2>}
+    {!filled && <div className="browse-head"><h2 id="explore-title">{t('Explorer')}</h2><CreateLink /></div>}
     {installation === 'available' && <a href="#/parametres">{t('Installer MyOpenFlux')}</a>}
     {error ? <p role="alert">{t('Impossible de charger la bibliothèque dans ce navigateur.')}</p>
-      : data ? (data.playlists.length || data.catalog.length ? <><ThumbPrompt media={data.catalog.map(item => item.media)} /><Results data={data} onPlay={onPlay} menu={menu} /></> : <><StartGuide /><ExampleLibraries /></>)
+      : data ? (data.playlists.length || data.catalog.length ? <><ThumbPrompt media={data.catalog.map(item => item.media)} /><Results data={data} onPlay={onPlay} menu={menu} /></> : <ExampleLibraries />)
       : <p aria-live="polite">{t('Chargement de la bibliothèque…')}</p>}
   </section>;
 }

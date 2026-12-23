@@ -15,13 +15,16 @@ test('présente MyOpenFlux en trois écrans à la première ouverture, puis plus
   await expect(last.getByRole('button', { name: 'Passer' })).toHaveCount(0);
   await last.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Ajouter à la playlist' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Explorer' })).toBeVisible();
+  await expect(page.locator('.example-library')).toHaveCount(4);
 
-  await page.goto('/#/explorer');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Explorer' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Pour commencer' }).getByRole('link')).toHaveCount(3);
+  const create = page.getByRole('link', { name: 'Créer ma playlist' });
+  await expect(create).toBeInViewport({ ratio: 1 });
+  await create.click();
+  await expect(page.getByRole('region', { name: 'Ajouter à la playlist' })).toBeVisible();
 });
 
 test('« Passer » ferme la présentation et Paramètres permet de la revoir', async ({ page }) => {
@@ -35,11 +38,23 @@ test('« Passer » ferme la présentation et Paramètres permet de la revoir', a
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('« Essayer un exemple » ouvre la médiathèque IA', async ({ page }) => {
+test('l’adresse nue ouvre Explorer, même quand la bibliothèque est remplie', async ({ page }) => {
+  await page.goto('/#/exemple?id=reunion-cuisine');
+  await page.getByRole('button', { name: 'Enregistrer dans ma bibliothèque' }).click();
+  await expect(page.getByRole('button', { name: 'Enregistrée dans ta bibliothèque' })).toBeDisabled();
+  await page.evaluate(() => localStorage.setItem('mof-welcome-seen', '1'));
+  await page.goto('about:blank');
   await page.goto('/');
-  for (let step = 0; step < 2; step++) await page.getByRole('button', { name: 'Suivant' }).click();
-  await page.getByRole('button', { name: 'Essayer un exemple' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'L’IA dans tous ses états' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Explorer' })).toBeVisible();
+  await expect(page.locator('.playlist-card')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Créer ma playlist' })).toBeInViewport({ ratio: 1 });
+  expect(await page.locator('.browse-head').evaluate(head => head.scrollWidth - head.clientWidth)).toBeLessThanOrEqual(0);
+  // Les exemples passent sous les médias, et s'effacent pendant une recherche.
+  const examples = page.locator('.example-libraries[data-compact] .example-library');
+  await expect(examples).toHaveCount(4);
+  await page.getByRole('searchbox').fill('cuisine');
+  await expect(examples).toHaveCount(0);
+  await expect(page.locator('.playlist-card')).toHaveCount(1);
 });
 
 test('un lien partagé ne déclenche pas la présentation', async ({ page }) => {

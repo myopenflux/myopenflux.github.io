@@ -10,7 +10,7 @@ test.describe('appareil en anglais', () => {
     await expect(nav.getByRole('link', { name: 'Explore' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'My library' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Create' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Getting started' }).getByRole('link', { name: /Organize/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Create my playlist' })).toBeVisible();
   });
 
   test('une langue non gérée retombe sur l’anglais', async ({ browser }) => {

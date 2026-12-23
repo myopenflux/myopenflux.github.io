@@ -79,10 +79,8 @@ export function Welcome({ firstVisit }: { firstVisit: boolean }) {
     </div>
     <div className="welcome-actions">
       {step > 0 && <button type="button" className="secondary" onClick={() => setStep(step - 1)}>{t('Retour')}</button>}
-      {last ? <>
-        <button type="button" className="secondary" onClick={() => close('#/exemple-mediatheque?id=ia')}>{t('Essayer un exemple')}</button>
-        <button type="button" onClick={() => close('#/?ajouter=1')}>{t('Commencer')}</button>
-      </> : <button type="button" onClick={() => setStep(step + 1)}>{t('Suivant')}</button>}
+      {last ? <button type="button" onClick={() => close('#/explorer')}>{t('Commencer')}</button>
+        : <button type="button" onClick={() => setStep(step + 1)}>{t('Suivant')}</button>}
     </div>
   </dialog>;
 }

@@ -43,16 +43,16 @@ function ExampleArt({ item }: { item: ExampleLibrary | ExamplePlaylist }) {
 
 const mediaCount = (count: number) => t('{count, plural, one {# média} other {# médias}}', { count });
 
-// Écran vide d'Explorer : les médiathèques à découvrir.
-export function ExampleLibraries({ heading: Heading = 'h3' }: { heading?: 'h1' | 'h3' }) {
-  return <section className="example-libraries" aria-labelledby="examples-title">
+// Médiathèques à découvrir : en grand tant que la bibliothèque est vide, en petit sous les médias ensuite.
+export function ExampleLibraries({ heading: Heading = 'h3', compact }: { heading?: 'h1' | 'h3'; compact?: boolean }) {
+  return <section className="example-libraries" data-compact={compact || undefined} aria-labelledby="examples-title">
     <Heading id="examples-title">{t('Découvrir avec une médiathèque d’exemple')}</Heading>
     <ul>{exampleLibraries.map(library => <li key={library.id}>
       <a className="example-library" href={libraryHref(library)}>
         <ExampleArt item={library} />
         <span className="example-text">
           <strong>{exampleName(library)}</strong>
-          <span className="example-about">{exampleDescription(library)}</span>
+          {!compact && <span className="example-about">{exampleDescription(library)}</span>}
           <small>{t('{count, plural, one {# playlist} other {# playlists}}', { count: library.playlists.length })} · {mediaCount(exampleCount(library))}</small>
         </span>
       </a>
