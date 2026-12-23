@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { skinLook } from '../../../packages/sharing/src/skin';
 import type { Branding } from '../../../packages/storage/src/library-identity';
 import { changeWorkspaceSettings, useWorkspaceSettings, type Theme } from './workspace-settings';
@@ -26,7 +26,7 @@ function useSkin(branding: Branding | undefined, theme: Theme) {
   const accent = branding?.accent;
   const background = branding?.background;
   const effect = branding?.effect;
-  useEffect(() => {
+  useLayoutEffect(() => { // avant l'affichage, pour éviter un éclair aux couleurs du visiteur
     const root = document.documentElement;
     const look = skinLook({ accent, background, effect }, shown);
     if (!look) return;
