@@ -46,8 +46,11 @@ test('un rechargement ouvre la nouvelle version, même avec un autre onglet ouve
     await expect(release).toHaveAttribute('content', 'v2');
 
     // L'onglet resté sur l'ancienne version garde ses fichiers, retirés du site.
-    await expect.poll(() => page.evaluate(async () => (await caches.keys()).some(key => key.includes(':v2-')))).toBe(true);
-    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
+    // Le cache v2 existe dès le début de l'installation : on attend aussi que la v2 soit active.
+    await expect.poll(() => page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      return (await caches.keys()).some(key => key.includes(':v2-')) && !registration?.installing && !registration?.waiting && registration?.active?.state;
+    }), { timeout: 15000 }).toBe('activated');
     expect(await other.evaluate(async () => (await fetch('./assets/ancien.js')).status)).toBe(200);
 
     // Un site qui ne répond pas n'empêche pas d'ouvrir l'app.
