@@ -15,15 +15,31 @@ const prefix = 'myopenflux:' + scope + ':';
 const cacheName = prefix + '${version}';
 const assets = ${JSON.stringify(files)}.map(path => new URL(path, scope).href);
 
+// 'no-cache' : sans quoi le cache HTTP du navigateur peut fournir l'index de la version précédente.
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
+  event.waitUntil(caches.open(cacheName)
+    .then(cache => cache.addAll(assets.map(url => new Request(url, { cache: 'no-cache' }))))
+    .then(() => self.skipWaiting()));
 });
 
+// La version précédente reste en cache : un onglet encore ouvert peut avoir besoin de ses fichiers.
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key.startsWith(prefix) && key !== cacheName).map(key => caches.delete(key))
+    keys.filter(key => key.startsWith(prefix) && key !== cacheName).slice(0, -1).map(key => caches.delete(key))
   )).then(() => self.clients.claim()));
 });
+
+const cached = async url => (await caches.open(cacheName)).match(url, { ignoreVary: true });
+
+// En ligne, la page vient toujours du site ; le cache prend le relais sans réseau ou s'il est trop lent.
+async function page() {
+  const saved = await cached(new URL('index.html', scope).href);
+  const online = fetch(scope, { cache: 'no-cache' });
+  if (!saved) return online;
+  const slow = new Promise(resolve => setTimeout(resolve, 3000));
+  const response = await Promise.race([online, slow]).catch(() => undefined);
+  return response?.ok && !response.redirected ? response : saved;
+}
 
 self.addEventListener('fetch', event => {
   const request = event.request;
@@ -32,11 +48,11 @@ self.addEventListener('fetch', event => {
   const home = new URL(scope);
   if (request.mode === 'navigate' && url.origin === home.origin &&
       [home.pathname, home.pathname + 'index.html'].includes(url.pathname)) {
-    event.respondWith(caches.open(cacheName).then(async cache =>
-      (await cache.match(new URL('index.html', scope).href, { ignoreVary: true })) ?? fetch(request)
-    ));
+    event.respondWith(page());
   } else if (assets.includes(url.href)) {
-    event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(url.href, { ignoreVary: true })) ?? fetch(request)));
+    event.respondWith(cached(url.href).then(response => response ?? fetch(request)));
+  } else if (url.href.startsWith(new URL('assets/', scope).href)) {
+    event.respondWith(caches.match(url.href, { ignoreVary: true }).then(response => response ?? fetch(request)));
   }
 });
 `);

@@ -655,12 +655,13 @@ function SmartSelection({ id, shuffle }: { id?: string; shuffle?: URLSearchParam
     void readLibraryIndex().then(index => {
       if (!current) return;
       if (shuffle) {
-        const kind = shuffle.get('type'), shelf = shuffle.get('etagere');
+        const kind = shuffle.get('type'), shelf = shuffle.get('etagere'), progress = shuffle.get('etat');
         const criteria: SelectionCriteria = {
           query: shuffle.get('q') ?? '',
           kind: kind === 'audio' || kind === 'video' ? kind : undefined,
           shelf: shelf === 'favorites' || shelf === 'later' || shelf === 'liked' ? shelf : undefined,
           libraryId: shuffle.get('mediatheque') ?? undefined,
+          progress: progress === 'unfinished' || progress === 'unseen' || progress === 'completed' ? progress : undefined,
           excludeAi: shuffle.get('sans-ia') === '1' || undefined,
         };
         const entries = shuffled(selectionEntries(index, criteria));

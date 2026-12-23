@@ -7,6 +7,7 @@ export function shuffleHref(criteria: SelectionCriteria, origin: 'explorer' | 'l
   if (criteria.kind) params.set('type', criteria.kind);
   if (criteria.shelf) params.set('etagere', criteria.shelf);
   if (criteria.libraryId) params.set('mediatheque', criteria.libraryId);
+  if (criteria.progress) params.set('etat', criteria.progress);
   if (criteria.excludeAi) params.set('sans-ia', '1');
   return '#/aleatoire?' + params;
 }

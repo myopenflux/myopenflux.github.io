@@ -21,7 +21,7 @@ npx playwright install chromium
 npm run test:e2e -- --project=chromium
 ```
 
-`npm run check` lance le lint, le contrôle TypeScript, la compilation et les tests Node. Pour utiliser un Chromium déjà installé, définir `MOF_CHROMIUM_PATH` avant la recette. Le service worker est généré au build et se teste avec `npm run preview`. Après une première visite en ligne, il permet de rouvrir l’interface principale hors connexion. Les fichiers média de tiers restent chez leur hébergeur.
+`npm run check` lance le lint, le contrôle TypeScript, la compilation et les tests Node. Pour utiliser un Chromium déjà installé, définir `MOF_CHROMIUM_PATH` avant la recette. Le service worker est généré au build et se teste avec `npm run preview`. Après une première visite en ligne, il permet de rouvrir l’interface principale hors connexion. Les fichiers média de tiers restent chez leur hébergeur. En ligne, la page vient toujours du site ; le cache sert sans réseau ou si le site met plus de 3 secondes à répondre (`tests/update.spec.ts`).
 
 ## Organisation
 
@@ -123,7 +123,7 @@ La file en cours, ses titres, son ordre, le nom de la playlist et l’option d�
 
 ## Médiathèques personnelles
 
-Dans « Mes playlists », crée une médiathèque pour filtrer et classer tes playlists. Les playlists existantes non classées apparaissent dans Général. Une nouvelle playlist ou un import va dans la médiathèque sélectionnée. Depuis Toutes les playlists, la destination par défaut est Général.
+Crée une médiathèque depuis « Ma bibliothèque » (« Nouvelle médiathèque ») ou dans « Mes playlists », pour filtrer et classer tes playlists. Les playlists existantes non classées apparaissent dans Général. Une nouvelle playlist ou un import va dans la médiathèque sélectionnée. Depuis Toutes les playlists, la destination par défaut est Général.
 
 La page partagée d’une médiathèque affiche sa description, son crédit et des couvertures recomposées à partir de tes couleurs, de ton logo et des noms. Ton image de couverture et les fiches de tes médias (description privée, mots-clés) restent dans ton navigateur : seule une sauvegarde les transporte.
 

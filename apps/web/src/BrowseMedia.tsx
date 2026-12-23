@@ -3,15 +3,15 @@ import { ShareLibrary } from './ShareLibrary';
 import { shuffleHref } from './shuffle';
 import { AiBadge, MediaMenu, type MenuContext } from './MediaMenu';
 import { ExamplePlaylists } from './ExamplePlaylists';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { liveQuery } from 'dexie';
 import type { Media } from '../../../packages/player/src/media';
-import { DEFAULT_LIBRARY, readLibraryIndex, readPlaylist } from '../../../packages/storage/src/playlists';
+import { DEFAULT_LIBRARY, type LibraryDetails, readLibraryIndex, readPlaylist, saveLibrary } from '../../../packages/storage/src/playlists';
 import { FollowedPlaylists, followedHref } from './FollowedPlaylists';
-import { Cover } from './MediaLibraries';
+import { Cover, LibraryForm } from './MediaLibraries';
 import { useInstallAvailability } from './pwa-install';
 import { filterMedia, mediaType, searchText, sourceLabel, type SelectionCriteria } from '../../../packages/storage/src/media-selection';
-import { SelectionFields, SmartPlaylists, SmartPlaylistForm } from './SmartPlaylists';
+import { FilterBar, SmartPlaylists, SmartPlaylistForm } from './SmartPlaylists';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { ViewToggle } from './QueueList';
@@ -20,7 +20,6 @@ import { CopyLink } from './CopyLink';
 import { planShare, type SharePlan } from '../../../packages/sharing/src/share-link';
 import { downloadBlob } from './download';
 import { t } from './i18n';
-import { InfoTip } from './InfoTip';
 
 type LibraryIndex = Awaited<ReturnType<typeof readLibraryIndex>>;
 
@@ -90,28 +89,25 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
     ? [...playlists].sort((a, b) => a.name.localeCompare(b.name)) : playlists;
 
   return <>
-    <SelectionFields criteria={criteria} libraries={data.libraries} onChange={changeCriteria} collapsible />
-    <div className="controls">
-      {media.length > 1 && <a className="button shuffle-all" href={shuffleHref(criteria, 'explorer')}>
-        <Icon name="shuffle" />{t('Tout lire en aléatoire')}</a>}
-      {!saving && <button type="button" className="secondary"
-        onClick={() => { setSaving(true); setSaved(false); }}>{t('Créer une playlist intelligente')}</button>}
-      {!saving && <InfoTip topic={t('Playlist intelligente')}>{t('Une sélection qui se remplit toute seule selon des critères (favoris, type, source…) et se met à jour quand ta bibliothèque change.')}</InfoTip>}
-      {saved && <a href="#/bibliotheque">{t('Retrouver ma playlist intelligente')}</a>}
+    <div className="browse-head">
+      <h2 id="explore-title">{t('Explorer')}</h2>
+      {media.length > 1 && <a className="icon-button shuffle-icon" href={shuffleHref(criteria, 'explorer')} aria-label={t('Tout lire en aléatoire')}>
+        <Icon name="shuffle" /><span className="tip" aria-hidden="true">{t('Tout lire en aléatoire')}</span></a>}
+      <IconButton icon="sortAz" label={t('Trier de A à Z')} tip={t('Trier de A à Z')} aria-pressed={sort === 'title'}
+        onClick={() => setSort(sort === 'title' ? 'default' : 'title')} />
+      <ViewToggle view={view} onView={setView} label={t('Affichage')} />
     </div>
+    <FilterBar criteria={criteria} libraries={data.libraries} onChange={changeCriteria}
+      onSave={() => { setSaving(true); setSaved(false); }} />
+    {saved && <p><a href="#/bibliotheque">{t('Retrouver ma playlist intelligente')}</a></p>}
     {saving && <SmartPlaylistForm criteria={criteria} libraries={data.libraries}
       onClose={() => setSaving(false)} onSaved={() => {
         setSaving(false);
         setSaved(true);
       }} />}
     {!playlists.length && !media.length && <p aria-live="polite">
-      {term || libraryId || kind || shelf || progress ? t('Aucun résultat pour cette recherche.') : t('Tes playlists et les médias de ton catalogue s’afficheront ici.')}
+      {term || libraryId || kind || shelf || progress || criteria.excludeAi ? t('Aucun résultat pour cette recherche.') : t('Tes playlists et les médias de ton catalogue s’afficheront ici.')}
     </p>}
-    <div className="browse-toolbar">
-      <ViewToggle view={view} onView={setView} label={t('Affichage')} />
-      <IconButton icon="sortAz" label={t('Trier de A à Z')} tip={t('Trier de A à Z')} aria-pressed={sort === 'title'}
-        onClick={() => setSort(sort === 'title' ? 'default' : 'title')} />
-    </div>
     {sortedPlaylists.length > 0 && <>
       <h3>{t('Playlists')}</h3>
       <ul className="browse-grid" data-view={view}>
@@ -161,15 +157,19 @@ function StartGuide() {
 export function Explore({ onPlay, menu }: { onPlay(media: Media): void; menu?: MenuContext }) {
   const { data, error } = useLibraryIndex();
   const installation = useInstallAvailability();
+  const filled = !error && Boolean(data && (data.playlists.length || data.catalog.length));
   return <section className="browse" aria-labelledby="explore-title">
-    <div className="queue-heading">
-      <h2 id="explore-title">{t('Explorer')}</h2>
-      {installation === 'available' && <a href="#/parametres">{t('Installer MyOpenFlux')}</a>}
-    </div>
+    {!filled && <h2 id="explore-title">{t('Explorer')}</h2>}
+    {installation === 'available' && <a href="#/parametres">{t('Installer MyOpenFlux')}</a>}
     {error ? <p role="alert">{t('Impossible de charger la bibliothèque dans ce navigateur.')}</p>
       : data ? (data.playlists.length || data.catalog.length ? <><ThumbPrompt media={data.catalog.map(item => item.media)} /><Results data={data} onPlay={onPlay} menu={menu} /></> : <><StartGuide /><ExamplePlaylists /></>)
       : <p aria-live="polite">{t('Chargement de la bibliothèque…')}</p>}
   </section>;
+}
+
+function isOutside({ target, currentTarget, clientX, clientY }: MouseEvent<HTMLDialogElement>) {
+  const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+  return target === currentTarget && (clientX < left || clientX > right || clientY < top || clientY > bottom);
 }
 
 export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; initialLibraryId?: string }) {
@@ -189,6 +189,8 @@ export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; 
   const [plan, setPlan] = useState<SharePlan>();
   const [linkError, setLinkError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
+  // Le geste doit commencer et finir à côté : sélectionner le lien en débordant ne ferme pas la feuille.
+  const pressedOutside = useRef(false);
   // Les fichiers locaux restent sur l'appareil : on prévient avant le partage.
   const sharedPlaylist = sharing && data?.playlists.find(item => item.id === sharing.id);
   const localMedia = new Set(data?.catalog.filter(item => item.media.source === 'local').map(item => item.key));
@@ -261,12 +263,14 @@ export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; 
               onClick={() => setSharing({ id: playlist.id, name: playlist.name })} />
         </li>)}
       </ul></> : <p>{t('Tu n’as pas encore de playlist.')} <a href="#/">{t('Crées-en une')}</a> {t('pour pouvoir la partager.')}</p>}
-    <dialog ref={dialog} className="share-sheet" aria-labelledby="share-sheet-title" onClose={() => { setSharing(undefined); }}>
-      {sharing && <h3 id="share-sheet-title">{t('Partager « {name} »', { name: sharing.name })}</h3>}
-      {sharing?.library && <>
-        <ShareLibrary id={sharing.id} customizable={sharing.id !== DEFAULT_LIBRARY} onClose={() => dialog.current?.close()} />
-        <button type="button" className="secondary" onClick={() => setSharing(undefined)}>{t('Fermer')}</button>
-      </>}
+    <dialog ref={dialog} className="share-sheet" aria-labelledby="share-sheet-title" onClose={() => { setSharing(undefined); }}
+      onPointerDown={event => { pressedOutside.current = isOutside(event); }}
+      onClick={event => { if (pressedOutside.current && isOutside(event)) event.currentTarget.close(); }}>
+      {sharing && <div className="share-head">
+        <IconButton icon="x" label={t('Fermer')} tip={t('Fermer')} onClick={() => dialog.current?.close()} />
+        <h3 id="share-sheet-title">{t('Partager « {name} »', { name: sharing.name })}</h3>
+      </div>}
+      {sharing?.library && <ShareLibrary id={sharing.id} customizable={sharing.id !== DEFAULT_LIBRARY} onClose={() => dialog.current?.close()} />}
       {sharing && !sharing.library && <>
         <CopyLink kind="playlist" name={sharing.name} plan={plan} />
         {linkError && <p role="alert">{linkError}</p>}
@@ -285,7 +289,6 @@ export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; 
           </a>
         </div>
         {fileError && <p role="alert">{fileError}</p>}
-        <button type="button" className="secondary" onClick={() => setSharing(undefined)}>{t('Fermer')}</button>
       </>}
     </dialog>
   </section>;
@@ -298,6 +301,22 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
 }) {
   const { data, error } = useLibraryIndex();
   const [selected, setSelected] = useState(selectedId);
+  const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [createError, setCreateError] = useState('');
+  async function createLibrary(details: LibraryDetails) {
+    setBusy(true);
+    setCreateError('');
+    try {
+      setSelected((await saveLibrary(details)).id);
+      return true;
+    } catch (issue) {
+      setCreateError(issue instanceof Error ? t(issue.message) : t('Impossible d’enregistrer cette médiathèque.'));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
   const current = data?.libraries.find(library => library.id === selected);
   const playlists = data?.playlists.filter(playlist => playlist.libraryId === current?.id) ?? [];
   const counts = new Map<string, number>();
@@ -320,7 +339,11 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
       : data ? <>
         <h3>{t('Mes médiathèques')}</h3>
         <p className="hint">{t('Une médiathèque regroupe tes playlists par thème.')}</p>
+        {creating && <LibraryForm busy={busy} onSave={createLibrary} onClose={() => { setCreating(false); setCreateError(''); }} />}
+        {createError && <p role="alert">{createError}</p>}
         <ul className="browse-grid">
+          <li><button type="button" className="secondary browse-card new-library" aria-expanded={creating}
+            onClick={() => { setCreateError(''); setCreating(value => !value); }}><Icon name="plus" /><strong>{t('Nouvelle médiathèque')}</strong></button></li>
           {data.libraries.map(library => {
             const count = counts.get(library.id) ?? 0;
             return <li key={library.id}>
@@ -332,7 +355,7 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
             </li>;
           })}
         </ul>
-        {current && <div className="library-context">
+        {!creating && current && <div className="library-context">
           <h3>{t(current.name)}</h3>
           {current.description && <p>{current.description}</p>}
           {current.credit && <small>{current.credit}</small>}
@@ -343,7 +366,7 @@ export function LibraryOverview({ favorites, waiting, history, shelf, selectedId
               <PlaylistCard playlist={playlist} catalog={new Map(data.catalog.map(item => [item.key, item]))}
                 href={playlistHref(playlist.id)} />
             </li>)}
-          </ul> : <p>{t('Cette médiathèque est vide.')}</p>}
+          </ul> : <p>{t('Cette médiathèque est vide.')} <a href={'#/studio?' + new URLSearchParams({ mediatheque: current.id })}>{t('Y ranger des playlists')}</a></p>}
         </div>}
         <SmartPlaylists data={data} />
         {data.follows.some(item => item.kind === 'library') && <>

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { deleteSmartPlaylist, saveSmartPlaylist, type MediaLibrary, type readLibraryIndex } from '../../../packages/storage/src/playlists';
 import { filterMedia, type SelectionCriteria, type SmartPlaylist } from '../../../packages/storage/src/media-selection';
 import { t } from './i18n';
@@ -9,17 +9,22 @@ import { IconButton } from './IconButton';
 
 type LibraryIndex = Awaited<ReturnType<typeof readLibraryIndex>>;
 
-export function SelectionFields({ criteria, libraries, onChange, collapsible = false }: {
-  criteria: SelectionCriteria;
-  libraries: MediaLibrary[];
-  onChange(criteria: SelectionCriteria): void;
-  collapsible?: boolean;
-}) {
+const shelves = [
+  { value: 'favorites', label: 'Favoris', icon: 'star' }, { value: 'later', label: 'Regarder plus tard', icon: 'clock' },
+  { value: 'liked', label: 'Votes positifs', icon: 'like' },
+] as const;
+const progresses = [
+  { value: 'unfinished', label: 'À terminer', icon: 'history' }, { value: 'unseen', label: 'Non vus ou non écoutés' },
+  { value: 'completed', label: 'Terminés', icon: 'check' },
+] as const;
+const kinds = [{ value: 'audio', label: 'Audio', icon: 'music' }, { value: 'video', label: 'Vidéo', icon: 'film' }] as const;
+const translated = <T extends { label: string }>(items: readonly T[]) => items.map(item => ({ ...item, label: t(item.label) }));
+
+type FieldsProps = { criteria: SelectionCriteria; libraries: MediaLibrary[]; onChange(criteria: SelectionCriteria): void };
+
+function FilterChoices({ criteria, libraries, onChange }: FieldsProps) {
   const knownLibrary = libraries.some(library => library.id === criteria.libraryId);
-  // Sur petit écran, la recherche reste visible et les autres filtres se replient pour laisser la place aux résultats.
-  const [open, setOpen] = useState(() => !collapsible || window.matchMedia('(min-width: 64rem)').matches);
-  const active = [criteria.libraryId, criteria.kind, criteria.shelf, criteria.progress, criteria.excludeAi].filter(Boolean).length;
-  const fields = <>
+  return <>
     {(libraries.length > 1 || criteria.libraryId) && <Choices legend={t('Médiathèque')} value={criteria.libraryId ?? ''}
       onChange={libraryId => onChange({ ...criteria, libraryId: libraryId || undefined })}
       options={[{ value: '', label: t('Toutes') },
@@ -27,28 +32,98 @@ export function SelectionFields({ criteria, libraries, onChange, collapsible = f
         ...libraries.map(library => ({ value: library.id, label: t(library.name) }))]} />}
     <Choices legend={t('Type de média')} value={criteria.kind ?? ''} onChange={kind =>
       onChange({ ...criteria, kind: kind === 'audio' || kind === 'video' ? kind : undefined })}
-      options={[{ value: '', label: t('Audio et vidéo') }, { value: 'audio', label: t('Audio'), icon: 'music' }, { value: 'video', label: t('Vidéo'), icon: 'film' }]} />
+      options={[{ value: '', label: t('Audio et vidéo') }, ...translated(kinds)]} />
     <Choices legend={t('Sélection')} value={criteria.shelf ?? ''} onChange={shelf =>
       onChange({ ...criteria, shelf: shelf === 'favorites' || shelf === 'later' || shelf === 'liked' ? shelf : undefined })}
-      options={[{ value: '', label: t('Tous les médias') }, { value: 'favorites', label: t('Favoris'), icon: 'star' }, { value: 'later', label: t('Regarder plus tard'), icon: 'clock' }, { value: 'liked', label: t('Votes positifs'), icon: 'like' }]} />
+      options={[{ value: '', label: t('Tous les médias') }, ...translated(shelves)]} />
     <label className="chip chip-toggle"><input type="checkbox" checked={Boolean(criteria.excludeAi)}
       onChange={event => onChange({ ...criteria, excludeAi: event.currentTarget.checked || undefined })} />{t('Sans médias IA')}</label>
     <Choices legend={t('État de lecture')} value={criteria.progress ?? ''} onChange={progress =>
       onChange({ ...criteria, progress: progress === 'unfinished' || progress === 'unseen' || progress === 'completed' ? progress : undefined })}
-      options={[{ value: '', label: t('Tous les états') }, { value: 'unfinished', label: t('À terminer'), icon: 'history' },
-        { value: 'unseen', label: t('Non vus ou non écoutés') }, { value: 'completed', label: t('Terminés'), icon: 'check' }]} />
+      options={[{ value: '', label: t('Tous les états') }, ...translated(progresses)]} />
   </>;
+}
+
+export function SelectionFields(props: FieldsProps) {
+  const { criteria, onChange } = props;
   return <div className="fields browse-filters">
     <label>{t('Rechercher dans ma bibliothèque')}
       <input type="search" maxLength={200} value={criteria.query}
         onChange={event => onChange({ ...criteria, query: event.currentTarget.value })} />
     </label>
-    {collapsible
-      ? <details className="filters-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-          <summary>{active ? t('Filtres ({count})', { count: active }) : t('Filtres')}</summary>
-          <div className="fields">{fields}</div>
-        </details>
-      : fields}
+    <FilterChoices {...props} />
+  </div>;
+}
+
+// Explorer : la recherche et un seul bouton. Les filtres s'ouvrent par-dessus les résultats, sans les repousser ;
+// ceux qui sont actifs restent visibles sous la recherche et se retirent en un clic.
+export function FilterBar({ criteria, libraries, onChange, onSave }: FieldsProps & { onSave(): void }) {
+  const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
+  const popover = useRef<HTMLDivElement>(null);
+  function close() {
+    setOpen(false);
+    summary.current?.focus();
+  }
+  useEffect(() => {
+    if (!open) return;
+    // Bouton en bas d'écran (lecteur au-dessus) : on fait défiler juste ce qu'il faut pour voir tout le panneau.
+    popover.current?.scrollIntoView({ block: 'nearest' });
+    function outside(event: PointerEvent) {
+      // Sur téléphone, le voile sombre appartient au panneau : le toucher ferme sans rien déclencher dessous.
+      if (event.target === panel.current || !panel.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') close();
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+  }, [open]);
+
+  const library = libraries.find(item => item.id === criteria.libraryId);
+  const active: { key: keyof SelectionCriteria; label: string }[] = [];
+  if (criteria.libraryId) active.push({ key: 'libraryId', label: library ? t(library.name) : t('Médiathèque indisponible') });
+  for (const [key, options] of [['kind', kinds], ['shelf', shelves], ['progress', progresses]] as const) {
+    const option = options.find(item => item.value === criteria[key]);
+    if (option) active.push({ key, label: t(option.label) });
+  }
+  if (criteria.excludeAi) active.push({ key: 'excludeAi', label: t('Sans médias IA') });
+  const clear = () => onChange({ query: criteria.query });
+  const label = active.length ? t('Filtres ({count})', { count: active.length }) : t('Filtres');
+
+  return <div className="filter-bar">
+    <div className="filter-row">
+      <label className="filter-search"><span className="sr-only">{t('Rechercher dans ma bibliothèque')}</span>
+        <Icon name="search" />
+        <input type="search" maxLength={200} value={criteria.query} placeholder={t('Rechercher')}
+          onChange={event => onChange({ ...criteria, query: event.currentTarget.value })} />
+      </label>
+      <details ref={panel} className="filters-panel" open={open}>
+        <summary ref={summary} className="icon-button" aria-label={label} data-count={active.length || undefined}
+          onClick={event => { event.preventDefault(); setOpen(value => !value); }}>
+          <Icon name="filter" />
+          <span className="tip" aria-hidden="true">{t('Filtres')}</span>
+        </summary>
+        <div ref={popover} className="filters-popover" role="group" aria-label={t('Filtres')}>
+          <div className="filters-head">
+            <strong>{t('Filtres')}</strong>
+            {active.length > 0 && <button type="button" className="secondary" onClick={clear}>{t('Tout effacer')}</button>}
+            <IconButton icon="x" label={t('Fermer les filtres')} tip={t('Fermer')} onClick={close} />
+          </div>
+          <FilterChoices criteria={criteria} libraries={libraries} onChange={onChange} />
+          <div className="filters-foot">
+            <button type="button" className="secondary" onClick={() => { setOpen(false); onSave(); }}><Icon name="sparkles" />{t('Créer une playlist intelligente')}</button>
+            <InfoTip topic={t('Playlist intelligente')}>{t('Une sélection qui se remplit toute seule selon des critères (favoris, type, source…) et se met à jour quand ta bibliothèque change.')}</InfoTip>
+          </div>
+        </div>
+      </details>
+    </div>
+    {active.length > 0 && <ul className="active-filters" aria-label={t('Filtres actifs')}>
+      {active.map(item => <li key={item.key}><button type="button" className="secondary" aria-label={t('Retirer le filtre : {name}', { name: item.label })}
+        onClick={() => onChange({ ...criteria, [item.key]: undefined })}>{item.label}<Icon name="x" /></button></li>)}
+    </ul>}
   </div>;
 }
 

@@ -35,7 +35,7 @@ export function Cover({ file }: { file: File }) {
   return url && <img className="library-cover" src={url} alt={t('')} onError={() => setUrl('')} />;
 }
 
-function LibraryForm({ previous, busy, onSave, onClose }: {
+export function LibraryForm({ previous, busy, onSave, onClose }: {
   previous?: MediaLibrary;
   busy: boolean;
   onSave: Props['onSave'];
@@ -74,7 +74,7 @@ function LibraryForm({ previous, busy, onSave, onClose }: {
   }
 
   return <form className="playlist-form library-form" onSubmit={submit}>
-    <label>{t('Nom de la médiathèque')}<input required maxLength={80} readOnly={busy}
+    <label>{t('Nom de la médiathèque')}<input required autoFocus={!previous} maxLength={80} readOnly={busy}
       value={name} onChange={event => setName(event.currentTarget.value)} /></label>
     <details className="library-identity" open={Boolean(previous)}>
       <summary><Icon name="sparkles" />{t('Apparence et description')}</summary>

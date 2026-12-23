@@ -110,7 +110,7 @@ async function openSettings(page: Page) {
   await nav.locator('.dock-menu').getByRole('link', { name: 'Paramètres', exact: true }).click();
 }
 
-// Sur petit écran, les filtres d'Explorer sont repliés : on les déplie avant d'y toucher.
+// Les filtres d'Explorer sont dans un panneau : on l'ouvre avant d'y toucher.
 async function openFilters(explorer: Locator) {
   const filters = explorer.locator('details.filters-panel');
   if (!(await filters.evaluate(panel => (panel as HTMLDetailsElement).open))) await filters.locator('summary').click();
@@ -2366,6 +2366,7 @@ test('explore et filtre ses collections sans interrompre la session du lecteur',
   await explorer.getByRole('group', { name: 'Type de média', exact: true }).getByText('Audio', { exact: true }).click();
   await expect(explorer.getByRole('button', { name: 'Récit de voyage Audio direct', exact: true })).toBeVisible();
   await expect(explorer.getByRole('link', { name: 'Escales Voyages · 1 média', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await nav.getByRole('link', { name: 'Ma bibliothèque' }).click();
   const library = page.getByRole('region', { name: 'Ma bibliothèque' });
@@ -2377,6 +2378,56 @@ test('explore et filtre ses collections sans interrompre la session du lecteur',
   await library.getByRole('link', { name: 'Escales 1 média' }).click();
   await expect(nav.getByRole('link', { name: 'Créer' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: 'Escales 1 média' })).toHaveAttribute('aria-current', 'true');
+});
+
+test('Explorer garde les filtres dans un panneau et montre ceux qui sont actifs', async ({ page }) => {
+  await setup(page);
+  await add(page, 'https://media.example.test/a.wav', 'Un son');
+  await add(page, 'https://media.example.test/b.mp4', 'Une image', 'video');
+  await page.goto('/#/explorer');
+  const explorer = page.getByRole('region', { name: 'Explorer' });
+  const type = explorer.getByRole('group', { name: 'Type de média', exact: true });
+  await expect(explorer.getByRole('button', { name: /^Un son/ })).toBeVisible();
+  await expect(type).toBeHidden();
+
+  await openFilters(explorer);
+  // Tout le panneau est visible sans que l'utilisateur ait à faire défiler la page.
+  await expect(explorer.locator('.filters-popover')).toBeInViewport({ ratio: 0.99 });
+  await choose(explorer, 'Type de média', 'Audio');
+  await page.keyboard.press('Escape');
+  await expect(type).toBeHidden();
+  await expect(explorer.locator('.filters-panel summary')).toBeFocused();
+  await expect(explorer.getByRole('button', { name: /^Une image/ })).toHaveCount(0);
+
+  await explorer.getByRole('button', { name: 'Retirer le filtre : Audio' }).click();
+  await expect(explorer.getByRole('button', { name: /^Une image/ })).toBeVisible();
+  await expect(explorer.getByRole('list', { name: 'Filtres actifs' })).toHaveCount(0);
+
+  await openFilters(explorer);
+  await choose(explorer, 'État de lecture', 'Terminés');
+  await explorer.getByRole('button', { name: 'Tout effacer' }).click();
+  await explorer.getByRole('button', { name: 'Fermer les filtres' }).click();
+  await expect(type).toBeHidden();
+  await openFilters(explorer);
+  await page.mouse.click(5, 5);
+  await expect(type).toBeHidden();
+  await expect(page).toHaveURL(/#\/explorer$/);
+  await expect(explorer.getByRole('button', { name: /^Un son/ })).toBeVisible();
+});
+
+test('crée une médiathèque depuis Ma bibliothèque et signale un nom déjà pris', async ({ page }) => {
+  await page.goto('/#/bibliotheque');
+  const library = page.getByRole('region', { name: 'Ma bibliothèque' });
+  await library.getByRole('button', { name: 'Nouvelle médiathèque' }).click();
+  await expect(library.getByLabel('Nom de la médiathèque')).toBeFocused();
+  await library.getByLabel('Nom de la médiathèque').fill('Général');
+  await library.getByRole('button', { name: 'Créer la médiathèque' }).click();
+  await expect(library.getByRole('alert')).toHaveText('Une médiathèque porte déjà ce nom.');
+  await library.getByLabel('Nom de la médiathèque').fill('Voyages');
+  await library.getByRole('button', { name: 'Créer la médiathèque' }).click();
+  await expect(library.getByRole('button', { name: 'Voyages 0 playlist' })).toHaveAttribute('aria-pressed', 'true');
+  await library.getByRole('link', { name: 'Y ranger des playlists' }).click();
+  await expect(page.getByRole('button', { name: 'Voyages 0 playlist' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('la sélection Explorer charge ses médias de démonstration depuis son propre hébergement', async ({ page }) => {
@@ -2479,6 +2530,7 @@ test('reprend un fichier à sa dernière position et restaure son historique dep
   await choose(explorer, 'État de lecture', 'Non vus ou non écoutés');
   await expect(explorer.getByRole('button', { name: 'Pas encore écouté Audio direct' })).toBeVisible();
   await expect(explorer.getByRole('button', { name: 'longue-écoute.wav Fichier local' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   await nav.getByRole('link', { name: 'Créer' }).click();
   // On mobile the app scrolls to the top after a view change: let it settle before clicking.
@@ -3305,9 +3357,10 @@ test('le menu « ⋯ » d’un média ajoute à une playlist, lit ensuite et ét
   await expect(explorer.getByRole('button', { name: /^Premier titre/ }).getByText('IA', { exact: true })).toBeVisible();
   await openFilters(explorer);
   await explorer.getByText('Sans médias IA', { exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(explorer.getByRole('button', { name: /^Premier titre/ })).toHaveCount(0);
   await expect(explorer.getByRole('button', { name: /^Second titre/ })).toBeVisible();
-  await explorer.getByText('Sans médias IA', { exact: true }).click();
+  await explorer.getByRole('button', { name: 'Retirer le filtre : Sans médias IA' }).click();
 
   await explorer.getByLabel('Actions : Premier titre', { exact: true }).click();
   await page.getByRole('button', { name: 'Lire ensuite' }).click();
@@ -3599,4 +3652,43 @@ test('au doigt, la poignée déplace un média sans déclencher les gestes de la
   await send('up', to.y + 6);
   await expect(queue.locator('.queue-text strong')).toHaveText(['Trois', 'Un', 'Deux']);
   await expect(queue.locator('.item-menu[open]')).toHaveCount(0);
+});
+
+test('la fenêtre de partage se ferme avec le « x » ou en cliquant à côté', async ({ page, hasTouch }) => {
+  await setup(page);
+  await add(page, 'https://media.example.test/maree.wav', 'Piste marée');
+  await savePlaylistAs(page, 'Marée haute');
+  await page.goto('/#/partager');
+  const sheet = page.getByRole('dialog', { name: 'Partager « Marée haute »' });
+  const open = page.getByRole('button', { name: 'Partager la playlist Marée haute' });
+  const tap = (x: number, y: number) => hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+
+  await open.click();
+  const close = sheet.getByRole('button', { name: 'Fermer' });
+  const box = (await sheet.boundingBox())!;
+  const corner = (await close.boundingBox())!;
+  expect(corner.x - box.x).toBeLessThan(24);
+  expect(corner.y - box.y).toBeLessThan(24);
+  await sheet.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect(close).toBeInViewport({ ratio: 1 }); // reste visible quand la feuille défile
+  await close.click();
+  await expect(sheet).toBeHidden();
+  await expect(open).toBeFocused();
+
+  await open.click();
+  await tap(box.x + 6, box.y + box.height / 2); // la marge intérieure ne ferme pas
+  await expect(sheet).toBeVisible();
+  if (!hasTouch) { // une sélection de texte qui déborde ne ferme pas non plus
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 8, box.y + box.height / 2);
+    await page.mouse.up();
+    await expect(sheet).toBeVisible();
+  }
+  await tap(box.x / 2, box.y + box.height / 2);
+  await expect(sheet).toBeHidden();
+
+  await open.click();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
 });

@@ -35,3 +35,15 @@ for (const { locale, link, add, organize } of languages) {
     await context.close();
   });
 }
+
+test('aucune violation WCAG A/AA détectable avec les filtres d’Explorer ouverts', async ({ page }) => {
+  await page.route('https://media.example.test/**', route => route.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.alloc(52) }));
+  await page.goto('/#/');
+  await page.getByLabel('Lien du média').fill('https://media.example.test/one.wav');
+  await page.getByRole('button', { name: 'Ajouter à la file' }).click();
+  await page.goto('/#/explorer');
+  await page.locator('.filters-panel summary').click();
+  await page.locator('.filters-popover').getByText('Audio', { exact: true }).click();
+  const results = await new AxeBuilder({ page }).include('section.browse').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target.join(' ')) }))).toEqual([]);
+});
