@@ -57,7 +57,8 @@ test('supprime une médiathèque avec ses playlists, les médias restent dans Ex
   await dialog.getByText('Les supprimer aussi').click();
   await expect(dialog.getByText('2 playlists seront supprimées. Leurs médias restent dans Explorer.')).toBeVisible();
   for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
+    // Sans animation : sinon le contraste serait mesuré au milieu du changement de couleurs.
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     expect((await new AxeBuilder({ page }).include('.delete-sheet').withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
   }
   await dialog.getByRole('button', { name: 'Tout supprimer' }).click();
