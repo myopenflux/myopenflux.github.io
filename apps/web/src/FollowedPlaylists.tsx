@@ -7,8 +7,8 @@ import { t } from './i18n';
 import { IconButton } from './IconButton';
 import { Icon } from './Icon';
 import { PlaylistCover } from './Thumb';
-import { examplePlaylists } from './example-playlists';
-import { saveExample } from './ExamplePlaylists';
+import { exampleLibraries, exampleName, findExampleLibrary } from './example-libraries';
+import { copyExampleLibrary } from './ExampleLibraries';
 
 export function followedHref(item: FollowedPlaylist) {
   return (item.kind === 'library' ? '#/mediatheque?' : '#/open?') + new URLSearchParams({ src: item.source, follow: item.remoteId });
@@ -95,8 +95,7 @@ export function FollowedPlaylists({ playlistsOnly = false }: { playlistsOnly?: b
     } catch { setInvalid(true); }
   }
   async function addExample(id: string) {
-    const playlist = examplePlaylists.find(item => item.id === id)!;
-    try { await saveExample(playlist); setSaved(current => new Set(current).add(id)); } catch { setError(t('Impossible d’enregistrer cette playlist dans ce navigateur.')); }
+    try { await copyExampleLibrary(findExampleLibrary(id)!); setSaved(current => new Set(current).add(id)); } catch { setError(t('Impossible d’enregistrer la copie dans ce navigateur.')); }
   }
 
   return (
@@ -115,11 +114,11 @@ export function FollowedPlaylists({ playlistsOnly = false }: { playlistsOnly?: b
           <button type="submit" disabled={!address.trim()}>{t('Ouvrir')}</button>
         </form>
         {invalid && <p role="alert">{t('Saisis une URL HTTPS sans identifiant ni mot de passe.')}</p>}
-        <h3>{t('Playlists d’exemple')}</h3>
-        <ul className="followed-examples">{examplePlaylists.map(playlist => <li key={playlist.id}>
-          <span>{t(playlist.name)}</span>
-          {saved.has(playlist.id) ? <span role="status"><Icon name="star" filled /> {t('Enregistrée')}</span>
-            : <IconButton icon="plus" label={t('Enregistrer {name}', { name: t(playlist.name) })} tip={t('Enregistrer')} onClick={() => void addExample(playlist.id)} />}
+        <h3>{t('Médiathèques d’exemple')}</h3>
+        <ul className="followed-examples">{exampleLibraries.map(library => <li key={library.id}>
+          <a href={'#/exemple-mediatheque?id=' + library.id}>{exampleName(library)}</a>
+          {saved.has(library.id) ? <span role="status"><Icon name="star" filled /> {t('Enregistrée')}</span>
+            : <IconButton icon="plus" label={t('Enregistrer {name}', { name: exampleName(library) })} tip={t('Enregistrer')} onClick={() => void addExample(library.id)} />}
         </li>)}</ul>
       </div>}
       {items?.length === 0 && !adding && <p className="hint">{t('Ouvre le lien d’une playlist publique et clique sur Suivre, ou utilise le bouton +.')}</p>}

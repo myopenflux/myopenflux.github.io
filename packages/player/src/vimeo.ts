@@ -1,6 +1,6 @@
 import type Player from '@vimeo/player';
 import type { PlayerEvent } from '../reference/player-model.mjs';
-import { playerSandbox, type Session } from './adapters';
+import { playerSandbox, watchReady, type Session } from './adapters';
 import type { Media } from './media';
 import { playerText } from './labels';
 
@@ -28,7 +28,7 @@ export function mountVimeo(host: HTMLElement, media: VimeoMedia, emit: Emit): Se
 
   function fail(error: unknown) {
     if (disposed) return;
-    clearTimeout(readyTimer);
+    stopWaiting();
     cancelPlayAttempt();
     const detail = error as { name?: string; message?: string } | null;
     if (detail?.name === 'NotAllowedError' ||
@@ -41,9 +41,7 @@ export function mountVimeo(host: HTMLElement, media: VimeoMedia, emit: Emit): Se
     send({ type: 'error', reason });
   }
 
-  const readyTimer = window.setTimeout(() => {
-    send({ type: 'error', reason: navigator.onLine ? 'network' : 'offline' });
-  }, 12_000);
+  const stopWaiting = watchReady(send);
 
   void import('@vimeo/player').then(async ({ default: VimeoPlayer }) => {
     if (disposed) return;
@@ -74,7 +72,7 @@ export function mountVimeo(host: HTMLElement, media: VimeoMedia, emit: Emit): Se
     player.on('ended', () => send({ type: 'ended' }));
     player.on('error', fail);
     await player.ready();
-    clearTimeout(readyTimer);
+    stopWaiting();
     send({ type: 'ready' });
   }).catch(fail);
 
@@ -104,7 +102,7 @@ export function mountVimeo(host: HTMLElement, media: VimeoMedia, emit: Emit): Se
     },
     dispose() {
       disposed = true;
-      clearTimeout(readyTimer);
+      stopWaiting();
       cancelPlayAttempt();
       if (player) void player.destroy().catch(() => undefined);
       frame?.remove();

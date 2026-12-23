@@ -57,7 +57,7 @@ export function PlaybackPanel({ player, queue, host, chooseFile, showNavigation 
       : current?.source === 'local' ? t('Ce fichier ne peut pas être lu dans ce navigateur.')
       : t('Impossible de lire ce média ici. Vérifie le lien ou passe au média suivant.')
     : queue.state === 'blocked-autoplay' ? t('La lecture automatique n’a pas démarré. Clique sur Lire ou utilise le bouton du lecteur.')
-    : queue.state === 'loading' ? t('Chargement du lecteur…')
+    : queue.state === 'loading' ? queue.reason === 'slow' ? t('Le lecteur met du temps à répondre…') : t('Chargement du lecteur…')
     : queue.state === 'queue-ended' ? t('Fin de la file.')
     : queue.state === 'ended' ? t('Média terminé.')
     : '';

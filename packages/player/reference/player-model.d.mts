@@ -13,13 +13,13 @@ export type State<T extends Entry> = {
   failed: string[];
   position: number;
   confirmed: boolean;
-  reason: Failure | 'autoplay-blocked' | null;
+  reason: Failure | 'autoplay-blocked' | 'slow' | null;
   requestPlay?: boolean;
 };
 export type PlayerEvent = (
   | { type: 'select'; index: number; requestPlay?: boolean }
   | { type: 'next' | 'previous' | 'retry'; requestPlay?: boolean }
-  | { type: 'ready' | 'playing' | 'paused' | 'buffering' | 'ended' | 'autoplay-blocked' | 'play-request' | 'pause-request' | 'stop' }
+  | { type: 'ready' | 'slow' | 'playing' | 'paused' | 'buffering' | 'ended' | 'autoplay-blocked' | 'play-request' | 'pause-request' | 'stop' }
   | { type: 'position'; seconds: number }
   | { type: 'error'; reason: Failure }
 ) & { generation?: number };

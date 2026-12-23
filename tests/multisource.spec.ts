@@ -711,6 +711,73 @@ test('ne repropose pas les aperçus après « Pas maintenant »', async ({ page 
   await expect(page.getByRole('note').filter({ hasText: 'Afficher les aperçus des vidéos' })).toHaveCount(0);
 });
 
+const slowPlayer = 'Le lecteur met du temps à répondre…';
+const deadPlayer = 'Impossible de lire ce média ici. Vérifie le lien ou passe au média suivant.';
+
+test('un lecteur prêt après plus de 12 secondes reprend la lecture sans message d’erreur', async ({ page }) => {
+  await page.clock.install();
+  await setup(page);
+  let loads = 0;
+  // Le lecteur se charge, mais ne répond qu'une fois réveillé.
+  await page.route('https://www.youtube-nocookie.com/embed/**', route => {
+    loads += 1;
+    return route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>YouTube lent</title><script>
+      window.addEventListener('message', ({ data, source, origin }) => {
+        const message = JSON.parse(data);
+        const send = (event, info) => source.postMessage(JSON.stringify({ event, info, id: message.id, channel: 'widget' }), origin);
+        if (message.event === 'listening' && window.awake) send('onReady');
+        else if (message.func === 'playVideo') send('onStateChange', 1);
+      });
+    </script>` });
+  });
+  await add(page, 'https://www.youtube.com/watch?v=abcdefghijk', 'Vidéo lente');
+  await expect(page.getByText('Chargement du lecteur…')).toBeVisible();
+  const frame = page.frameLocator('iframe');
+  await expect(frame.locator('script')).toHaveCount(1);
+  await page.clock.runFor(12_500);
+  await expect(page.getByText(slowPlayer)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Réessayer', exact: true }).first()).toBeEnabled();
+  await expect(page.getByText(deadPlayer)).toHaveCount(0);
+
+  await frame.locator('html').evaluate(() => { (window as unknown as { awake: boolean }).awake = true; });
+  await page.clock.runFor(1_000);
+  await expect(page.getByText(slowPlayer)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lire', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true }).first()).toBeVisible();
+  await page.clock.runFor(30_000);
+  await expect(page.getByText(deadPlayer)).toHaveCount(0);
+  expect(loads).toBe(1);
+});
+
+for (const [source, url, address] of [
+  ['YouTube', 'https://www.youtube.com/watch?v=abcdefghijk', 'https://www.youtube-nocookie.com/embed/**'],
+  ['Vimeo', 'https://vimeo.com/76979871', 'https://player.vimeo.com/video/**'],
+  ['TikTok', 'https://www.tiktok.com/@demo/video/7300000000000000000', 'https://www.tiktok.com/player/v1/**'],
+]) {
+  test(`un lecteur ${source} muet est annoncé lent, puis en erreur après 30 secondes`, async ({ page }) => {
+    await page.clock.install();
+    await setup(page);
+    let loads = 0;
+    // TikTok est prêt dès que sa page est chargée : la sienne ne répond donc jamais.
+    await page.route(address, route => {
+      loads += 1;
+      return source === 'TikTok' ? undefined : route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Muet</title>' });
+    });
+    await add(page, url, 'Vidéo muette');
+    await expect.poll(() => loads).toBe(1);
+    await page.clock.runFor(12_500);
+    await expect(page.getByText(slowPlayer)).toBeVisible();
+    // Réessayer relance un lecteur neuf, avec un délai entier.
+    await page.getByRole('button', { name: 'Réessayer', exact: true }).first().click();
+    await expect.poll(() => loads).toBe(2);
+    await expect(page.getByText(slowPlayer)).toHaveCount(0);
+    await page.clock.runFor(29_000);
+    await expect(page.getByText(slowPlayer)).toBeVisible();
+    await page.clock.runFor(1_500);
+    await expect(page.getByText(deadPlayer)).toBeVisible();
+  });
+}
+
 test('met la lecture en pause à l’échéance du minuteur d’arrêt', async ({ page }) => {
   await page.clock.install();
   await setup(page);
@@ -3337,34 +3404,6 @@ test('une vidéo locale affiche une image extraite du fichier', async ({ page, b
   await expect(page.getByText('Playlist enregistrée.')).toBeVisible();
   await page.goto('/#/explorer');
   await expect(page.locator('.thumb[data-image="true"] img[src^="blob:"]').first()).toBeAttached({ timeout: 15000 });
-});
-
-test('propose des playlists d’exemple sur un écran vide, à écouter ou à enregistrer', async ({ page }) => {
-  await setup(page);
-  await page.goto('/#/explorer');
-  const examples = page.getByRole('region', { name: 'Essayer avec une playlist d’exemple' });
-  await expect(examples.getByRole('listitem')).toHaveCount(4);
-  await examples.getByRole('listitem').filter({ hasText: 'Radios de La Réunion' }).getByRole('link', { name: 'Écouter' }).click();
-  await expect(page.getByRole('heading', { name: 'Radios de La Réunion en direct' })).toBeVisible();
-  await expect(page.locator('.queue-list li, .queue li').first()).toContainText('Réunion La 1ère');
-  await page.goto('/#/explorer');
-  const bitcoin = examples.getByRole('listitem').filter({ hasText: 'Bitcoin et blockchain' });
-  await bitcoin.getByRole('button', { name: 'Enregistrer dans ma bibliothèque' }).click();
-  // Une fois enregistrée, la playlist apparaît dans la bibliothèque et les exemples laissent la place.
-  await expect(page.getByRole('region', { name: 'Essayer avec une playlist d’exemple' })).toHaveCount(0);
-  await expect(page.getByText('The Bitcoin Gospel · VPRO documentary').first()).toBeVisible();
-});
-
-test('le bouton + de Playlists suivies propose une adresse et les playlists d’exemple', async ({ page }) => {
-  await setup(page);
-  await page.goto('/#/bibliotheque');
-  const section = page.getByRole('region', { name: 'Playlists suivies' });
-  await section.getByRole('button', { name: 'Ajouter une playlist' }).click();
-  await section.getByLabel('Adresse d’une playlist publique').fill('http://exemple.test/p.mof');
-  await section.getByRole('button', { name: 'Ouvrir' }).click();
-  await expect(section.getByRole('alert')).toContainText('HTTPS');
-  await section.getByRole('button', { name: 'Enregistrer Bitcoin et blockchain : les documentaires' }).click();
-  await expect(section.getByRole('status')).toHaveText('Enregistrée');
 });
 
 test('une playlist garde la couleur choisie dans Explorer et après un rechargement', async ({ page }) => {

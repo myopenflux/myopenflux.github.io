@@ -5,7 +5,7 @@ import { t } from './i18n';
 import { useEmbeddedCover } from './embedded-cover';
 import { useSourceThumb } from './source-thumb';
 import { useVideoPoster } from './video-poster';
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 type CatalogLike = Map<string, { media: Media }>;
 
@@ -28,6 +28,9 @@ function shade(text: string) {
   return hash % 3;
 }
 
+// Les pages d'exemple savent si leurs sons sont des radios ou des podcasts : visuel maison, à la couleur de la playlist.
+export const AudioLook = createContext<'radio' | 'podcast' | undefined>(undefined);
+
 export function MediaThumb({ media, seed }: { media?: Media; seed: string }) {
   const category = thumbCategory(media);
   const type = media ? mediaType(media) : 'audio';
@@ -36,10 +39,12 @@ export function MediaThumb({ media, seed }: { media?: Media; seed: string }) {
   const embedded = useEmbeddedCover(media);
   const poster = useVideoPoster(media);
   const source = remote ?? embedded ?? poster;
+  const audioLook = useContext(AudioLook);
+  const look = type === 'audio' ? audioLook : undefined;
   const [failed, setFailed] = useState('');
   const image = source && failed !== source ? source : undefined;
-  return <span className="thumb" data-source={category} data-shade={shade(seed)} data-image={image ? 'true' : undefined} aria-hidden="true">
-    <Icon name={type === 'video' ? 'film' : type === 'link' ? 'link' : 'music'} />
+  return <span className="thumb" data-source={category} data-shade={shade(seed)} data-look={look} data-image={image ? 'true' : undefined} aria-hidden="true">
+    <Icon name={type === 'video' ? 'film' : type === 'link' ? 'link' : look ?? 'music'} />
     {image && <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(image)} />}
   </span>;
 }

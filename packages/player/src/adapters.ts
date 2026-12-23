@@ -101,6 +101,20 @@ const youtubeOrigin = 'https://www.youtube-nocookie.com';
 export const playerSandbox = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-storage-access-by-user-activation';
 let youtubeChannel = 0;
 
+// A busy device can need more than 12 s to start a player whose link is fine: say so first, give up much later.
+export function watchReady(emit: Emit, onExpire?: () => void) {
+  const fail = (reason: 'network' | 'offline') => {
+    onExpire?.();
+    emit({ type: 'error', reason });
+  };
+  let timer = window.setTimeout(() => {
+    if (!navigator.onLine) return fail('offline');
+    emit({ type: 'slow' });
+    timer = window.setTimeout(() => fail(navigator.onLine ? 'network' : 'offline'), 18_000);
+  }, 12_000);
+  return () => clearTimeout(timer);
+}
+
 function youtubeFailure(code: unknown): Failure {
   if (code === 101 || code === 150) return 'restricted';
   if (code === 100) return 'missing';
@@ -147,16 +161,13 @@ export function mountYouTube(host: HTMLElement, media: Extract<Media, {source: '
     clearInterval(handshake);
     handshake = undefined;
   }
-  const readyTimer = window.setTimeout(() => {
-    stopHandshake();
-    emit({ type: 'error', reason: navigator.onLine ? 'network' : 'offline' });
-  }, 12_000);
+  const stopWaiting = watchReady(emit, stopHandshake);
 
   function markReady() {
     if (ready) return;
     ready = true;
     stopHandshake();
-    clearTimeout(readyTimer);
+    stopWaiting();
     for (const name of ['onStateChange', 'onError', 'onAutoplayBlocked']) command('addEventListener', [name]);
     emit({ type: 'ready' });
   }
@@ -204,7 +215,7 @@ export function mountYouTube(host: HTMLElement, media: Extract<Media, {source: '
         emit({ type: 'autoplay-blocked' });
         break;
       case 'onError':
-        clearTimeout(readyTimer);
+        stopWaiting();
         stopHandshake();
         clearPlayTimer();
         emit({ type: 'error', reason: youtubeFailure(info) });
@@ -235,7 +246,7 @@ export function mountYouTube(host: HTMLElement, media: Extract<Media, {source: '
     },
     dispose() {
       events.abort();
-      clearTimeout(readyTimer);
+      stopWaiting();
       stopHandshake();
       clearPlayTimer();
       frame.remove();

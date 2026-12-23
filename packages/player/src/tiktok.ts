@@ -1,5 +1,5 @@
 import type { Failure, PlayerEvent } from '../reference/player-model.mjs';
-import { playerSandbox, type Session } from './adapters';
+import { playerSandbox, watchReady, type Session } from './adapters';
 import type { Media } from './media';
 import { playerText } from './labels';
 
@@ -32,7 +32,7 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
   let currentTime: number | undefined;
   let duration: number | undefined;
   let pendingSeek: { seconds: number; timer: number; resolve(result: boolean): void } | undefined;
-  const readyTimer = window.setTimeout(() => emit({ type: 'error', reason: failure(2001) }), 12_000);
+  const stopWaiting = watchReady(emit);
 
   function send(type: 'play' | 'pause' | 'seekTo' | 'unMute', value?: number) {
     frame.contentWindow?.postMessage({ 'x-tiktok-player': true, type, value }, origin);
@@ -53,7 +53,7 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
   function markReady() {
     if (ready) return;
     ready = true;
-    clearTimeout(readyTimer);
+    stopWaiting();
     emit({ type: 'ready' });
   }
 
@@ -92,7 +92,7 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
     } else if (data.type === 'onPlayerError') {
       // The player can send a deprecated generic onError before this specific event.
       const code = value && typeof value === 'object' && 'errorCode' in value ? value.errorCode : value;
-      clearTimeout(readyTimer);
+      stopWaiting();
       clearPlayTimer();
       finishSeek(false);
       if (code === 3002) emit({ type: 'autoplay-blocked' });
@@ -136,7 +136,7 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
     },
     dispose() {
       events.abort();
-      clearTimeout(readyTimer);
+      stopWaiting();
       clearPlayTimer();
       finishSeek(false);
       frame.remove();

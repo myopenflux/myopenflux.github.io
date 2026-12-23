@@ -30,7 +30,10 @@ export function reduce(s,e){
     case 'previous':return select(s,s.index-1,{reset:true,requestPlay:!!e.requestPlay});
     case 'ready':
       if(s.state!=='loading')return result(s);
-      return result({...s,state:'ready'},...(s.requestPlay?[{type:'play',generation:s.generation}]:[]));
+      return result({...s,state:'ready',reason:null},...(s.requestPlay?[{type:'play',generation:s.generation}]:[]));
+    // Still loading, only later than expected: the player stays mounted and may become ready.
+    case 'slow':
+      return s.state==='loading'?result({...s,reason:'slow'}):result(s);
     case 'play-request':
       if(s.state==='loading')return result({...s,requestPlay:true});
       if(!['ready','paused','blocked-autoplay'].includes(s.state))return result(s);
@@ -70,7 +73,7 @@ export function reduce(s,e){
       return select(nextState,n,{requestPlay:!!s.requestPlay||s.state==='playing'||s.state==='buffering'});
     }
     case 'retry':
-      return ['unavailable','queue-exhausted'].includes(s.state)?select(s,s.index,{reset:true,requestPlay:!!e.requestPlay}):result(s);
+      return ['unavailable','queue-exhausted'].includes(s.state)||(s.state==='loading'&&s.reason==='slow')?select(s,s.index,{reset:true,requestPlay:!!e.requestPlay}):result(s);
     case 'stop':
       return result({...s,generation:s.generation+1,state:'idle',index:-1,confirmed:false,requestPlay:false},{type:'dispose',generation:s.generation});
     default:return result(s);

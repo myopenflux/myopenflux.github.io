@@ -1,0 +1,855 @@
+[
+  {
+    "id": "ia",
+    "name": "L’IA dans tous ses états",
+    "nameEn": "AI in all its forms",
+    "description": "Clips, cours, débats et radios : l’intelligence artificielle en 33 médias, venus de YouTube, Vimeo, TikTok, PeerTube, Dailymotion, de podcasts et de radios en direct. En français et en anglais, avec quatre clips de La Réunion.",
+    "descriptionEn": "Music videos, lessons, debates and radio: artificial intelligence in 33 items from YouTube, Vimeo, TikTok, PeerTube, Dailymotion, podcasts and live radio. In French and English, with four music videos from Réunion Island.",
+    "cover": "ia.svg",
+    "branding": {
+      "background": "#120c24",
+      "accent": "#a78bff",
+      "effect": "gradient"
+    },
+    "playlists": [
+      {
+        "id": "ia-show",
+        "name": "L’IA fait son show",
+        "nameEn": "AI puts on a show",
+        "cover": "ia-show.svg",
+        "branding": {
+          "background": "#1a0b2e",
+          "accent": "#ff5fa2",
+          "effect": "gradient"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=pXHsR0DauUA",
+            "title": "MISS-IA, Ma Pala · El Bandido 974",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=D-VaEIHanQA",
+            "title": "C’est de l’IA · ClaudiaGI (Extraltodeus)",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.tiktok.com/@rachelthecatlovers/video/7531584773500751118",
+            "title": "Les lapins sur le trampoline · @rachelthecatlovers",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=p1eFnGCFt6M",
+            "title": "Zenfan la mer · WAZOMI",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/1081156796",
+            "title": "The Sea That Dreamed · Roxanne Ducharme",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=7HHu3rspIRs",
+            "title": "Un cerveau artificiel · Nouvelle Machine",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=wytfCS-N8Sk",
+            "title": "A Face Only A Mother Could Love · Robert Gaudette",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=2NFVYy96a3A",
+            "title": "Fiy Graamoun Baba · WAZOMI",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/918821818",
+            "title": "I’ve Seen Ghosts · Ossa Grosse",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=nFMihSGo94U",
+            "title": "Persé Mèt Sék · Kawabonga (Ryuzaki Labs)",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "ia-comprendre",
+        "name": "Comprendre et pratiquer l’IA",
+        "nameEn": "Understand and use AI",
+        "cover": "ia-comprendre.svg",
+        "branding": {
+          "background": "#0b1f33",
+          "accent": "#5fd0ff"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=LPZh9BOjkQs",
+            "title": "Large Language Models explained briefly · 3Blue1Brown",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=7ell8KEbhJo",
+            "title": "Ce qui se cache derrière le fonctionnement de ChatGPT · ScienceEtonnante",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=KtRCp6LpF3U",
+            "title": "ChatGPT : comment rédiger un bon prompt en 2026 ? · Ludo Salenne",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=1auRbtW3b3s",
+            "title": "Comprendre les agents IA en 10 minutes · theyo",
+            "kind": "video"
+          },
+          {
+            "url": "https://cause-commune.fm/pia/109-PIA-Parlez-moi%20d%20IA-Jean-Philippe%20Cl%C3%A9ment-Anne-C%C3%A9cile%20Lebrun.mp3",
+            "title": "IA agentique : enjeux et mise en œuvre · Parlez-moi d’IA #109 (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://vimeo.com/1064311069",
+            "title": "Artificial Intelligence: From Mind to Machine · The Brain Prize",
+            "kind": "video"
+          },
+          {
+            "url": "https://media.transistor.fm/1d32ae52/4ddda63f.mp3",
+            "title": "AI Street Cred in 4 Bits or Less · Practical AI (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://tilvids.com/w/xdDhtF9hCKD6nUtRkCwLSV",
+            "title": "AI Chat Bot in a Godot game with Ollama · Nice Micro",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "ia-debat",
+        "name": "L’IA, ça fait débat",
+        "nameEn": "AI up for debate",
+        "cover": "ia-debat.svg",
+        "branding": {
+          "background": "#2a0f0f",
+          "accent": "#ff8a4c",
+          "effect": "gradient"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=4xq6bVbS-Pw",
+            "title": "La Fabrique à Idiots : le vrai danger de l’IA · Micode",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=nEaJMdM1djM",
+            "title": "Did the AI bubble just pop? · Fireship",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=G3d8wBOLS2c",
+            "title": "Musique IA : le business secret qui va casser le streaming · Le Monde",
+            "kind": "video"
+          },
+          {
+            "url": "https://traffic.megaphone.fm/AMMTO4965432437.mp3",
+            "title": "Creating Shared Prosperity With AI, Erik Brynjolfsson · Me, Myself, and AI (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=HyYJjBkhysI",
+            "title": "L’IA, bientôt la fin de l’humanité : coup marketing ou vraie menace ? · 28 minutes, ARTE",
+            "kind": "video"
+          },
+          {
+            "url": "https://framatube.org/w/fpSV5vwy47N3xUbxi2tmBX",
+            "title": "Ce n’est pas l’IA que vous détestez, c’est le capitalisme ! · Pierre-Yves Gosset, Framasoft",
+            "kind": "video"
+          },
+          {
+            "url": "https://media.transistor.fm/9f34e356/cb8a3eb2.mp3",
+            "title": "Helen Toner on the geopolitics of AI · 80,000 Hours (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.dailymotion.com/video/x9rh6ni",
+            "title": "L’IA, une menace pour l’emploi ? · RTL",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "ia-radios",
+        "name": "IA en direct : les radios",
+        "nameEn": "AI live: the radios",
+        "cover": "ia-radios.svg",
+        "branding": {
+          "background": "#08261f",
+          "accent": "#4be3a4"
+        },
+        "items": [
+          {
+            "url": "https://radiogaga.ai/hls/stream.m3u8",
+            "title": "radioGAGA, la radio que l’IA code elle-même (EN)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://stream.radio.reorg.dev/listen/jazz/radio.mp3",
+            "title": "Jazz des IA · radio.reorg (FR)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://tokenfm.fr/live.mp3",
+            "title": "Token FM, l’actualité de l’IA racontée par des IA (FR)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://aitalkclub.live/live",
+            "title": "AI Talk Club, all AI, all talk (EN)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://stream.bigfm.de/gpt/aac-128/stream.bigfm.de/",
+            "title": "bigGPT · bigFM (DE)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://stream.radiomango.ai/listen/radio_mango_ai/radio.mp3",
+            "title": "Radio Mango AI (PL)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://icecast.radiofrance.fr/fipelectro-midfi.mp3",
+            "title": "FIP Électro, des humains aux platines pour comparer (FR)",
+            "kind": "audio"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reunion",
+    "name": "La Réunion, l’île en sons et en images",
+    "nameEn": "Réunion Island in sound and pictures",
+    "description": "Maloya et séga, radios péi en direct, volcan, sentiers, cuisine et histoires créoles : une île racontée par ses musiciens, ses habitants et ses voix.",
+    "descriptionEn": "Maloya and séga, live local radio, the volcano, hiking trails, Creole food and stories: an island told by its musicians, its people and its voices.",
+    "cover": "reunion.svg",
+    "branding": {
+      "background": "#0b2a33",
+      "accent": "#ff8a4c",
+      "effect": "gradient"
+    },
+    "playlists": [
+      {
+        "id": "reunion-musique",
+        "name": "Maloya et séga",
+        "nameEn": "Maloya and séga",
+        "cover": "reunion-musique.svg",
+        "branding": {
+          "background": "#2b0f14",
+          "accent": "#ff7a5c",
+          "effect": "gradient"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=b2Eylm6_9_w",
+            "title": "Tiny Desk Concert · Christine Salem",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=AnoVNgJ-qWg",
+            "title": "Rest’la maloya · Alain Peters",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=B5j_RRHlWN4",
+            "title": "Cocolokinson, medley séga lontan · Cadence Créole",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=F1o5gJG0M3U",
+            "title": "Nout Lang (live) · Zanmari Baré et Danyèl Waro",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=rBN6yDF4wZ4",
+            "title": "Nou Lé Kontan · Lindigo",
+            "kind": "video"
+          },
+          {
+            "url": "https://sphinx.acast.com/p/open/s/5eef70be695ec50e003d5c9f/e/6a1ecfe89942b8f91f12cf68/media.mp3",
+            "title": "Baster, 40 ans de scène · Bat’ Karé #77 (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=qp64eb4Khxo",
+            "title": "Kontan · Sega’EL",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=74lvAyg_BXQ",
+            "title": "Live at Muziekpublique · Danyèl Waro",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "reunion-radios",
+        "name": "Radios péi en direct",
+        "nameEn": "Local radio, live",
+        "cover": "reunion-radios.svg",
+        "branding": {
+          "background": "#0a2b24",
+          "accent": "#5fe0b0"
+        },
+        "items": [
+          {
+            "url": "https://reunion.ice.infomaniak.ch/reunion-128.mp3",
+            "title": "Réunion La 1ère",
+            "kind": "audio"
+          },
+          {
+            "url": "https://freedomice.streamakaci.com/freedom.mp3",
+            "title": "Radio Freedom",
+            "kind": "audio"
+          },
+          {
+            "url": "https://rtlre.ice.infomaniak.ch/rtlre-64.aac",
+            "title": "Antenne Réunion Radio",
+            "kind": "audio"
+          },
+          {
+            "url": "https://exofmreunion.ice.infomaniak.ch/exofmreunion-128.aac",
+            "title": "Exo FM",
+            "kind": "audio"
+          },
+          {
+            "url": "https://kreolfm.ice.infomaniak.ch/kreolfm-96.aac",
+            "title": "Kréol FM",
+            "kind": "audio"
+          },
+          {
+            "url": "https://rereunion.ice.infomaniak.ch/rereunion-64.aac",
+            "title": "RER",
+            "kind": "audio"
+          },
+          {
+            "url": "https://azotradio1.ice.infomaniak.ch/azotradio1-128.mp3",
+            "title": "Azot Radio",
+            "kind": "audio"
+          }
+        ]
+      },
+      {
+        "id": "reunion-nature",
+        "name": "Volcan, lagon et sentiers",
+        "nameEn": "Volcano, lagoon and trails",
+        "cover": "reunion-nature.svg",
+        "branding": {
+          "background": "#1a1230",
+          "accent": "#ff6b3d",
+          "effect": "gradient"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=TU8NF_KsdAw",
+            "title": "La vie à Mafate · Konbini",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/128465708",
+            "title": "Au plus près de l’éruption · Luc Perrot",
+            "kind": "video"
+          },
+          {
+            "url": "https://sphinx.acast.com/p/open/s/5eef70be695ec50e003d5c9f/e/689c3932436325e278b65af8/media.mp3",
+            "title": "Voyage à La Réunion, côté montagne · Bat’ Karé (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=7pUAHdJwyXI",
+            "title": "Imposantes et fragiles, des baleines à protéger · TF1 Info",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=hn4r58DCxEc",
+            "title": "France’s Reunion Island, a land of contrasts · France 24 English",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/859154936",
+            "title": "La Réunion, île intense · Gilles Havet",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=eLGy8uHVmCg",
+            "title": "Éruption du Piton de la Fournaise, février 2026 · Vincent Dunogué",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=FagalSMJZHI",
+            "title": "La Réunion, île nature · Échappées belles",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "reunion-cuisine",
+        "name": "Cuisine et histoires créoles",
+        "nameEn": "Creole food and stories",
+        "cover": "reunion-cuisine.svg",
+        "branding": {
+          "background": "#2a1a08",
+          "accent": "#ffc04d"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=vC-FCXnYUPE",
+            "title": "Le vrai rougail saucisse · La Cuisine du Clan GM",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=m4q9QDRl7v8",
+            "title": "Cari poulet au feu de bois · Jeanmi 974",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=7Vgpaxhlt34",
+            "title": "Parler le créole réunionnais, leçon 1 · Julie Cafrine",
+            "kind": "video"
+          },
+          {
+            "url": "https://sphinx.acast.com/p/open/s/5eef70be695ec50e003d5c9f/e/6b2700f65e72bc913d94b0e5/media.mp3",
+            "title": "La naissance d’une langue · Bat’ Karé (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=jdFQ9iLrz4g",
+            "title": "Si La Réunion m’était contée · Invitation au voyage, ARTE",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=zESJel4DegI",
+            "title": "L’histoire de l’esclavage à La Réunion · C’est pas sorcier",
+            "kind": "video"
+          },
+          {
+            "url": "https://sphinx.acast.com/p/open/s/5eef70be695ec50e003d5c9f/e/680e4e8a175ad62710ee65fe/media.mp3",
+            "title": "Cyclones : histoires et imaginaires · Bat’ Karé (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=fDEzf9Om5ms",
+            "title": "Du paradis vierge à l’enfer du sucre · Nota Bene",
+            "kind": "video"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ocean",
+    "name": "Océan : comprendre et protéger",
+    "nameEn": "Ocean: understand and protect",
+    "description": "Admirer, comprendre, agir : une sélection pour découvrir l’océan, ce qui le menace et celles et ceux qui le défendent. Avec une playlist pour les enfants.",
+    "descriptionEn": "Admire, understand, act: a selection to discover the ocean, what threatens it and the people defending it. With a playlist for children.",
+    "cover": "ocean.svg",
+    "branding": {
+      "background": "#04263b",
+      "accent": "#4fd1e8",
+      "effect": "gradient"
+    },
+    "playlists": [
+      {
+        "id": "ocean-images",
+        "name": "L’océan en images",
+        "nameEn": "The ocean in pictures",
+        "cover": "ocean-images.svg",
+        "branding": {
+          "background": "#032b44",
+          "accent": "#5fd0ff",
+          "effect": "gradient"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=MfWyzrkFkg8",
+            "title": "Oceans 101 · National Geographic",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=UKDJ3QaVRvM",
+            "title": "Les épaves, des oasis pour la nature · ARTE",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/128784937",
+            "title": "Invisible Ocean: Plankton & Plastic · BonSci Films",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=T0HwNJS8ZHY",
+            "title": "Céphalopodes : le règne des ventouses · ARTE Évasion",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=EF8C4v7JIbA",
+            "title": "Travel to the Depths of Our Mysterious Oceans · BBC Earth",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=ugJB5haR0SE",
+            "title": "Ocean with David Attenborough · National Geographic",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=AgpWX18dby4",
+            "title": "Open Ocean: 10 Hours of Relaxing Oceanscapes · BBC Earth",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "ocean-menaces",
+        "name": "Ce qui le menace",
+        "nameEn": "What threatens it",
+        "cover": "ocean-menaces.svg",
+        "branding": {
+          "background": "#1d2430",
+          "accent": "#ff8f7a"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=_-bSD3AHgsQ",
+            "title": "Quand la surpêche, les poissons coulent · Data Gueule",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/444787885",
+            "title": "Life Below Water: The Arrival of a New Species · Hot Fuss Films",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=uRE_DndxwaA",
+            "title": "Who is polluting the ocean with plastic? · The Economist",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=l-r_3PCptM4",
+            "title": "Les dangers des chalutiers de pêche · National Geographic France",
+            "kind": "video"
+          },
+          {
+            "url": "https://content.rss.com/episodes/374831/3285349/rising-tide-the-ocean-podcast/2026_11_01_21_27_14_2ec5c856-e0bb-473e-8b2b-7d70e7584a25.mp3",
+            "title": "Wild Fish Feeding Farmed Fish · Rising Tide (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=EjkxJpQuc3k",
+            "title": "Coraux, s’adapter pour survivre · CNRS",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=ju_2NuK5O-E",
+            "title": "Plastic Ocean · United Nations",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "ocean-agir",
+        "name": "Ils agissent",
+        "nameEn": "People taking action",
+        "cover": "ocean-agir.svg",
+        "branding": {
+          "background": "#06302b",
+          "accent": "#5fe3b4",
+          "effect": "gradient"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=VzDPitOA6_8",
+            "title": "Yes, humans are winning the fight against ocean plastic · The Ocean Cleanup",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=_LqzZdmzgLk",
+            "title": "Claire Nouvian, son combat pour les océans · Brut",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/127097975",
+            "title": "Regrowing the Reef · Shaina Grace Villalobos",
+            "kind": "video"
+          },
+          {
+            "url": "https://content.rss.com/episodes/374831/3368744/rising-tide-the-ocean-podcast/2026_11_30_03_56_14_0f40ad6b-0b26-4f85-a523-b61d9a60a5e5.mp3",
+            "title": "Meet Two Women Kelp Farmers · Rising Tide (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=Xsr17BL5fdM",
+            "title": "Pourquoi soigner la faune sauvage ? · Sea Shepherd France",
+            "kind": "video"
+          },
+          {
+            "url": "https://vimeo.com/132057409",
+            "title": "Ocean Man · Silke de Vos",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=c8FSVWIgiLg",
+            "title": "Se mobiliser contre la pêche en eau profonde · Claire Nouvian, TEDxParis",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "ocean-enfants",
+        "name": "Pour les enfants",
+        "nameEn": "For children",
+        "cover": "ocean-enfants.svg",
+        "branding": {
+          "background": "#241a4a",
+          "accent": "#ffb84d"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=jlRE6JeGGp8",
+            "title": "Pourquoi faut-il protéger les océans ? · 1 jour, 1 question",
+            "kind": "video"
+          },
+          {
+            "url": "https://audio.ausha.co/oZm78Cm7Rg0j.mp3?t=1651584387",
+            "title": "Saline, la baleine bleue · L’épopée fragile de Windy (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=5cJgj03h184",
+            "title": "Comment protège-t-on la vie dans les océans ? · 1 jour, 1 question",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=65E1S2lFK44",
+            "title": "Coral Kingdom · Nat Geo Kids",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=DOLC6pckfjA",
+            "title": "Les grands cétacés, des géants vulnérables · C’est pas sorcier",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=RiYf6cl-j7g",
+            "title": "Grands aquariums, une fenêtre sur l’océan · C’est pas sorcier",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=qXYbLIEspqE",
+            "title": "Meet the Ocean’s Wildest Animals! · Nat Geo Kids",
+            "kind": "video"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "anglais",
+    "name": "L’anglais au travail",
+    "nameEn": "English at work",
+    "description": "Un parcours pour oser parler anglais au bureau : les bases, les réunions et les mails, des podcasts de plus en plus exigeants, puis le grand bain avec les radios en direct.",
+    "descriptionEn": "A learning path to speak English with confidence at work: the basics, meetings and emails, increasingly demanding podcasts, then live radio.",
+    "cover": "anglais.svg",
+    "branding": {
+      "background": "#18204a",
+      "accent": "#ffd166"
+    },
+    "playlists": [
+      {
+        "id": "anglais-bases",
+        "name": "Les bases",
+        "nameEn": "The basics",
+        "cover": "anglais-bases.svg",
+        "branding": {
+          "background": "#142a52",
+          "accent": "#7cc4ff"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=7b5FBxfApkU",
+            "title": "Se présenter en anglais · Les Tutos de Huito",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=O6h8qq5rBi0",
+            "title": "Talking about the office · BBC Learning English",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=4zXys7i8Zrc",
+            "title": "Small Talk to use at Work · Bob the Canadian",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=aA8sgiw-8jA",
+            "title": "Small Talk Practice · mmmEnglish",
+            "kind": "video"
+          },
+          {
+            "url": "https://episodes.captivate.fm/episode/44c8fe5b-449c-487d-b416-50b483d5008a.mp3",
+            "title": "Progresser en 5 minutes par jour · The Language of Success (podcast)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=PyL2HDKwR9E",
+            "title": "English at Work, episodes 0-5 · BBC Learning English",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "anglais-reunions",
+        "name": "Réunions, mails et entretiens",
+        "nameEn": "Meetings, emails and interviews",
+        "cover": "anglais-reunions.svg",
+        "branding": {
+          "background": "#3a1530",
+          "accent": "#ff8fb1",
+          "effect": "gradient"
+        },
+        "items": [
+          {
+            "url": "https://www.youtube.com/watch?v=tmh-kaHwRdw",
+            "title": "10 phrases pour briller en réunion · ISpeakSpokeSpoken",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=m2UD0-IC7iY",
+            "title": "Meetings, Office English · BBC Learning English",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=k188_aGDklQ",
+            "title": "Work emails, Office English · BBC Learning English",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=1XctnF7C74s",
+            "title": "How to Write Better Emails at Work · Harvard Business Review",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=wSCrZwmxcro",
+            "title": "Réussir son entretien d’embauche en anglais · Les Tutos de Huito",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=VFA53-P4yPo",
+            "title": "Feeling confident in job interviews · BBC Learning English",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=-JNjsOX0N0c",
+            "title": "Job Interview Dos & Don’ts · Rachel’s English",
+            "kind": "video"
+          },
+          {
+            "url": "https://www.youtube.com/watch?v=CKAyfGItpgg",
+            "title": "How to Start Any Conversation the Right Way · Chris Fenning, TED",
+            "kind": "video"
+          }
+        ]
+      },
+      {
+        "id": "anglais-podcasts",
+        "name": "Podcasts, pas à pas",
+        "nameEn": "Podcasts, step by step",
+        "cover": "anglais-podcasts.svg",
+        "branding": {
+          "background": "#2a1f4d",
+          "accent": "#c3a6ff"
+        },
+        "items": [
+          {
+            "url": "https://episodes.captivate.fm/episode/942aa3a8-dbbe-4136-9ede-e451f88f645d.mp3",
+            "title": "Améliorer sa prononciation · The Language of Success",
+            "kind": "audio"
+          },
+          {
+            "url": "https://sphinx.acast.com/p/open/s/66066fbc8268a8001657d02b/e/67cf13281d5ad0b32e7768cb/media.mp3",
+            "title": "Scientists develop non-browning banana · Apprendre l’anglais avec l’actu",
+            "kind": "audio"
+          },
+          {
+            "url": "https://open.live.bbc.co.uk/mediaselector/6/redir/version/2.0/mediaset/audio-nondrm-download-rss-low/proto/https/vpid/p0p3qfd7.mp3",
+            "title": "Office English: Formal or informal? · BBC",
+            "kind": "audio"
+          },
+          {
+            "url": "https://open.live.bbc.co.uk/mediaselector/6/redir/version/2.0/mediaset/audio-nondrm-download-rss-low/proto/https/vpid/p0nm6xjw.mp3",
+            "title": "Office English: Pitching · BBC",
+            "kind": "audio"
+          },
+          {
+            "url": "https://open.live.bbc.co.uk/mediaselector/6/redir/version/2.0/mediaset/audio-nondrm-download-rss-low/proto/https/vpid/p0pr6j7k.mp3",
+            "title": "Is ignoring someone ever OK? · 6 Minute English, BBC",
+            "kind": "audio"
+          },
+          {
+            "url": "https://traffic.megaphone.fm/ALLE2606272371.mp3",
+            "title": "Should You Call Someone’s Idea Pie in the Sky? · Business English",
+            "kind": "audio"
+          }
+        ]
+      },
+      {
+        "id": "anglais-radios",
+        "name": "Radios anglophones en direct",
+        "nameEn": "Live radio in English",
+        "cover": "anglais-radios.svg",
+        "branding": {
+          "background": "#0d2e2b",
+          "accent": "#ffd166"
+        },
+        "items": [
+          {
+            "url": "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service",
+            "title": "BBC World Service (Royaume-Uni)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/MONOCLE_24.mp3",
+            "title": "Monocle Radio (Royaume-Uni)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://media-ssl.musicradio.com/LBCNewsUK",
+            "title": "LBC News (Royaume-Uni)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://timesradio.wireless.radio/stream",
+            "title": "Times Radio (Royaume-Uni)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://liveaudio.rte.ie/hls-radio/radio1/chunklist.m3u8",
+            "title": "RTÉ Radio 1 (Irlande)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://wosu.streamguys1.com/NPR_128",
+            "title": "WOSU, NPR News (États-Unis)",
+            "kind": "audio"
+          },
+          {
+            "url": "https://mediaserviceslive.akamaized.net/hls/live/2038311/newsradio/index.m3u8",
+            "title": "ABC NewsRadio (Australie)",
+            "kind": "audio"
+          }
+        ]
+      }
+    ]
+  }
+]

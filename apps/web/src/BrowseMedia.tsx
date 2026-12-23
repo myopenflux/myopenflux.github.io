@@ -2,7 +2,7 @@ import { ThumbPrompt } from './ThumbPrompt';
 import { ShareLibrary } from './ShareLibrary';
 import { shuffleHref } from './shuffle';
 import { AiBadge, MediaMenu, type MenuContext } from './MediaMenu';
-import { ExamplePlaylists } from './ExamplePlaylists';
+import { ExampleLibraries } from './ExampleLibraries';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { liveQuery } from 'dexie';
 import type { Media } from '../../../packages/player/src/media';
@@ -162,7 +162,7 @@ export function Explore({ onPlay, menu }: { onPlay(media: Media): void; menu?: M
     {!filled && <h2 id="explore-title">{t('Explorer')}</h2>}
     {installation === 'available' && <a href="#/parametres">{t('Installer MyOpenFlux')}</a>}
     {error ? <p role="alert">{t('Impossible de charger la bibliothèque dans ce navigateur.')}</p>
-      : data ? (data.playlists.length || data.catalog.length ? <><ThumbPrompt media={data.catalog.map(item => item.media)} /><Results data={data} onPlay={onPlay} menu={menu} /></> : <><StartGuide /><ExamplePlaylists /></>)
+      : data ? (data.playlists.length || data.catalog.length ? <><ThumbPrompt media={data.catalog.map(item => item.media)} /><Results data={data} onPlay={onPlay} menu={menu} /></> : <><StartGuide /><ExampleLibraries /></>)
       : <p aria-live="polite">{t('Chargement de la bibliothèque…')}</p>}
   </section>;
 }

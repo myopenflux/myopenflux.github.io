@@ -219,15 +219,22 @@ async function chooseLibraryCopyName(original: string) {
   }
 }
 
-export function copyPublicLibrary(source: { name: string; description?: string; credit?: string; branding?: Branding; playlists: { name: string; entries: Media[]; branding?: Branding }[] }) {
+export async function copyPublicLibrary(source: { name: string; description?: string; credit?: string; branding?: Branding; cover?: File; playlists: { name: string; entries: Media[]; branding?: Branding; cover?: File }[] }) {
   const media = source.playlists.flatMap(playlist => playlist.entries);
   if (!source.playlists.length || source.playlists.some(playlist => !playlist.entries.length) ||
     media.some(item => item.source === 'local')) throw new Error('Cette médiathèque publique est incomplète.');
+  // Avant la transaction, qui se fermerait pendant la lecture d'un fichier.
+  const [cover, ...covers] = await Promise.all([source, ...source.playlists].map(async item => {
+    if (!item.cover) return undefined;
+    validateLibraryCover(item.cover);
+    return storableFile(item.cover);
+  }));
   return db.transaction('rw', [db.libraries, db.playlists, db.playlistBodies, db.catalog], async () => {
     const now = Date.now();
     const library: MediaLibrary = {
       id: crypto.randomUUID(), name: await chooseLibraryCopyName(source.name), createdAt: now,
       revision: crypto.randomUUID(), description: source.description, credit: source.credit, branding: normalizeBranding(source.branding),
+      ...(cover && { cover }),
     };
     const summaries: PlaylistSummary[] = [];
     const bodies: PlaylistBody<MediaOccurrence>[] = [];
@@ -236,7 +243,7 @@ export function copyPublicLibrary(source: { name: string; description?: string; 
       const id = crypto.randomUUID();
       summaries.push({
         id, name: playlist.name.trim() || 'Playlist', count: playlist.entries.length, updatedAt: now - index, libraryId: library.id,
-        branding: normalizeBranding(playlist.branding),
+        branding: normalizeBranding(playlist.branding), ...(covers[index] && { cover: covers[index] }),
       });
       bodies.push({
         id, autoNext: true, entries: playlist.entries.map(media => mediaOccurrence({ ...media, id: crypto.randomUUID() })),

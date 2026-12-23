@@ -1,8 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
-import lightLogo from '../../../packages/design/logos/logo-light.svg';
-import logo from '../../../packages/design/logos/logo-dark.svg';
+import { Brand } from './Brand';
 import { createPlayer } from '../../../packages/player/src/controller';
 import { mediaBookmarkKey, parseLocalFile, type Media } from '../../../packages/player/src/media';
 import '../../../packages/design/design/tokens.css';
@@ -27,7 +26,9 @@ import { Welcome } from './Welcome';
 import { PersonalVote, useMediaPreferences } from './MediaPreferences';
 import { AddZone } from './AddZone';
 import { Icon } from './Icon';
-import { examplePlaylist, exampleEntries } from './example-playlists';
+import { exampleAudio, exampleEntries, exampleName, findExampleLibrary, findExamplePlaylist } from './example-libraries';
+import { ExamplePage, ExamplePlaylistHero } from './ExampleLibraries';
+import { AudioLook } from './Thumb';
 import { Explore, LibraryOverview, ShareHub, demoMedia, type LibraryShelf } from './BrowseMedia';
 import { PublicLibrary } from './PublicLibrary';
 import { BrandingLayer } from './BrandingLayer';
@@ -50,7 +51,7 @@ import { readIncomingLink, type IncomingLink } from './incoming-link';
 
 type WorkspaceView = 'studio' | 'explorer' | 'library' | 'share' | 'settings';
 type WorkspaceRoute = { view: WorkspaceView; shelf?: LibraryShelf; libraryId?: string; requestedId?: string; autoPublish?: boolean; appearance?: boolean; panel?: "backup"; create?: boolean; incoming?: IncomingLink };
-type ReadOnlySelection = { title: string; entries: Media[]; origin: "explorer" | "library" };
+type ReadOnlySelection = { title: string; entries: Media[]; origin: "explorer" | "library"; example?: ReturnType<typeof findExamplePlaylist> };
 type RestoredWorkspace = (draft: EditorDraft | undefined, mode: 'merge' | 'replace') => void;
 
 function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult, route, selection }: {
@@ -449,10 +450,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
     items={preferences.favorites} busy={preferences.busy}
     onPlay={player.playSaved} onRemove={media => { void preferences.changeFavorite(media, false); }} />;
 
-  const brand = <>
-    <img className="workspace-logo-dark" src={logo} alt={t('MyOpenFlux')} />
-    <img className="workspace-logo-light" src={lightLogo} alt={t('MyOpenFlux')} />
-  </>;
+  const brand = <Brand />;
 
   return (
     <main>
@@ -492,7 +490,9 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
             else if (delta > 60) player.dispatch({ type: 'previous', requestPlay: true });
           }} />}
         {isShared && !selection && <BrandingLayer branding={sharedBranding} />}
-        <h1 id="reader-title" className={isShared ? undefined : 'eyebrow'}>{selection?.title || (isShared ? shared?.name || t('Playlist partagée') : t('Lecteur multisource'))}</h1>
+        {selection?.example && <BrandingLayer branding={selection.example.playlist.branding} />}
+        {selection?.example ? <ExamplePlaylistHero {...selection.example} titleId="reader-title" />
+          : <h1 id="reader-title" className={isShared ? undefined : 'eyebrow'}>{selection?.title || (isShared ? shared?.name || t('Playlist partagée') : t('Lecteur multisource'))}</h1>}
         {shared && <>
           <FollowButton key={shared.source + ':' + shared.remoteId} target={shared} />
           <EmbedBuilder source={shared.source} />
@@ -725,9 +725,13 @@ function Router() {
   if (source !== undefined) return <App key={hash} sharedSource={source} expectedId={expectedId} />;
   if (path === '/demo') return <App key="demo" selection={{ title: t('Sélection de démonstration'), entries: demoMedia(), origin: 'explorer' }} />;
   if (path === '/exemple') {
-    const example = examplePlaylist(params.get('id') ?? '');
-    if (example) return <App key={hash} selection={{ title: t(example.name), entries: exampleEntries(example), origin: 'explorer' }} />;
+    const example = findExamplePlaylist(params.get('id') ?? '');
+    if (!example) return <ExamplePage />;
+    return <AudioLook.Provider value={exampleAudio(example.playlist)}>
+      <App key={hash} selection={{ title: exampleName(example.playlist), entries: exampleEntries(example.playlist), origin: 'explorer', example }} />
+    </AudioLook.Provider>;
   }
+  if (path === '/exemple-mediatheque') return <ExamplePage key={hash} library={findExampleLibrary(params.get('id') ?? '')} />;
   if (path === '/selection') return <SmartSelection key={hash} id={params.get('playlist') ?? ''} />;
   if (path === '/aleatoire') return <SmartSelection key={hash} shuffle={params} />;
   const section = params.get('section');

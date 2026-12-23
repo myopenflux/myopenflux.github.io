@@ -10,7 +10,7 @@ export function primaryPlaybackAction(player: Player, queue: Queue, chooseFile?:
   if (current?.source === 'local' && !current.file && chooseFile) {
     return { label: t('Rattacher le fichier'), kind: 'attach' as const, disabled: false, run: () => chooseFile(current.id) };
   }
-  if (queue.state === 'unavailable' || queue.state === 'queue-exhausted') {
+  if (queue.state === 'unavailable' || queue.state === 'queue-exhausted' || (queue.state === 'loading' && queue.reason === 'slow')) {
     return { label: t('Réessayer'), kind: 'retry' as const, disabled: false, run: () => player.dispatch({ type: 'retry', requestPlay: true }) };
   }
   if (queue.state === 'ended') {

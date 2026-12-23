@@ -35,6 +35,13 @@ test('« Passer » ferme la présentation et Paramètres permet de la revoir', a
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('« Essayer un exemple » ouvre la médiathèque IA', async ({ page }) => {
+  await page.goto('/');
+  for (let step = 0; step < 2; step++) await page.getByRole('button', { name: 'Suivant' }).click();
+  await page.getByRole('button', { name: 'Essayer un exemple' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'L’IA dans tous ses états' })).toBeVisible();
+});
+
 test('un lien partagé ne déclenche pas la présentation', async ({ page }) => {
   await page.goto('/#/demo');
   await expect(page.getByRole('heading', { name: 'Sélection de démonstration' })).toBeVisible();
