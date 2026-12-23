@@ -3008,8 +3008,13 @@ test('partage une médiathèque par un seul lien, avec les playlists choisies', 
   await visitor.getByRole('button', { name: /Grand large/ }).click();
   await expect(visitor.getByRole('button', { name: 'Vidéo du large' })).toBeVisible();
   expect(files).toEqual([]);
+  const failures: string[] = [];
+  visitor.on('console', message => { if (message.text().startsWith('Copie de la médiathèque impossible')) failures.push(message.text()); });
   await visitor.getByRole('button', { name: 'Copier dans ma bibliothèque' }).click();
-  await expect(visitor.getByRole('link', { name: /Ouvrir « Studio Marée/ })).toBeVisible();
+  const opened = visitor.getByRole('link', { name: /Ouvrir « Studio Marée/ });
+  await expect(opened.or(visitor.getByRole('alert'))).toBeVisible();
+  expect(failures).toEqual([]);
+  await expect(opened).toBeVisible();
   await visitor.goto(link.slice(0, -40));
   await visitor.reload();
   await expect(visitor.getByRole('alert')).toContainText('incomplet');

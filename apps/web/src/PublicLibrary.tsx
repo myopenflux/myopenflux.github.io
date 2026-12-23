@@ -39,6 +39,8 @@ export function CopyLibrary({ copy, note }: { copy(): Promise<MediaLibrary>; not
     try {
       setSaved(await copy());
     } catch (issue) {
+      // Le message affiché reste simple : la cause exacte n'est lisible que dans la console.
+      console.error('Copie de la médiathèque impossible :', String(issue));
       setError(issue instanceof Error && issue.name === 'QuotaExceededError'
         ? t('L’espace de stockage du navigateur est plein.')
         : t('Impossible d’enregistrer la copie dans ce navigateur.'));

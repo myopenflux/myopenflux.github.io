@@ -95,13 +95,14 @@ test('la copie d’une médiathèque garde textes, couleurs et illustrations apr
     for (const { name } of await indexedDB.databases()) {
       const db = await new Promise<IDBDatabase>(resolve => { const open = indexedDB.open(name!); open.onsuccess = () => resolve(open.result); });
       if (!db.objectStoreNames.contains('playlists')) { db.close(); continue; }
-      const read = (store: string) => new Promise<{ name: string; description?: string; branding?: unknown; cover?: File }[]>(resolve => {
+      const read = (store: string) => new Promise<{ name: string; description?: string; branding?: unknown; cover?: { size?: number; bytes?: ArrayBuffer; type: string } }[]>(resolve => {
         const request = db.transaction(store).objectStore(store).getAll();
         request.onsuccess = () => resolve(request.result);
       });
       const rows = [...await read('libraries'), ...await read('playlists')];
       db.close();
-      return rows.filter(row => row.cover).map(row => ({ size: row.cover!.size, type: row.cover!.type, branding: row.branding }));
+      // Sans stockage de fichiers (WebKit éphémère), l'app range les octets bruts : voir blob-storage.ts.
+      return rows.filter(row => row.cover).map(row => ({ size: row.cover!.bytes?.byteLength ?? row.cover!.size, type: row.cover!.type, branding: row.branding }));
     }
   });
   expect(stored).toHaveLength(5);
