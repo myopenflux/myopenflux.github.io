@@ -59,7 +59,7 @@ const ink = { dark: '#15171e', light: '#f3f4f8' };
 // Fonds et couleurs d'état de tokens.css, repris quand l'auteur n'a pas choisi de couleur de fond.
 const themes = {
   dark: { background: '#0d0e12', surface: '#151823', accent: '#9db0ff', error: '#ffaaa9', warning: '#f5c77c', success: '#77d6b2' },
-  light: { background: '#f5f7f9', surface: '#ffffff', accent: '#216e58', error: '#a12832', warning: '#805210', success: '#216e58' },
+  light: { background: '#eef0fb', surface: '#ffffff', accent: '#4350cc', error: '#b3263a', warning: '#80500c', success: '#17694f' },
 };
 
 function readableInk(color: string) {

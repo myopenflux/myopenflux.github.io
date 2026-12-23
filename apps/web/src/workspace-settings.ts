@@ -30,6 +30,11 @@ function apply(next: Settings) {
   settings = next;
   // Une page habillée par le skin de son auteur garde son thème ; BrandingLayer rend celui du visiteur ensuite.
   if (!document.documentElement.dataset.skin) document.documentElement.dataset.theme = next.theme;
+  // Barre du navigateur sur téléphone : assortie au thème choisi, même s'il diffère de celui de l'appareil.
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    const light = next.theme === 'system' ? meta.media.includes('light') : next.theme === 'light';
+    meta.content = light ? '#eef0fb' : '#0d0e12';
+  }
   listeners.forEach(listener => listener());
 }
 

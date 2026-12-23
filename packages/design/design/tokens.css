@@ -12,35 +12,69 @@
   --mof-error: #FFAAA9;
   --mof-warning: #F5C77C;
   --mof-success: #77D6B2;
+  /* Rendu : ombres, contours décoratifs, champs, lueur. Le thème clair en a sa propre version. */
+  --mof-shade: #000000;
+  --mof-hover-tint: var(--mof-text);
+  --mof-line: var(--mof-border-interactive);
+  --mof-field: var(--mof-background);
+  --mof-panel-shadow: none;
+  --mof-glow: 24%;
+  --mof-play: var(--mof-text);
+  --mof-play-ink: var(--mof-background);
+  --mof-audio-glow: #3FD1A0;
+  --mof-audio-a: #1F7A5A;
+  --mof-audio-b: #175C44;
 }
 [data-theme="light"] {
-  --mof-background: #F5F7F9;
+  --mof-background: #EEF0FB;
   --mof-surface: #FFFFFF;
-  --mof-border: #D4DBE1;
-  --mof-text: #15171E;
-  --mof-text-muted: #536170;
-  --mof-accent: #216E58;
+  --mof-border: #DFE2F3;
+  --mof-text: #15172B;
+  --mof-text-muted: #565C78;
+  --mof-accent: #4350CC;
   --mof-accent-ink: #FFFFFF;
-  --mof-focus: #216E58;
-  --mof-border-interactive: #727E89;
-  --mof-error: #A12832;
-  --mof-warning: #805210;
-  --mof-success: #216E58;
+  --mof-focus: #4350CC;
+  --mof-border-interactive: #7D84A6;
+  --mof-error: #B3263A;
+  --mof-warning: #80500C;
+  --mof-success: #17694F;
+  --mof-shade: #2A2F6B;
+  --mof-hover-tint: var(--mof-accent);
+  --mof-line: color-mix(in srgb, var(--mof-accent) 24%, var(--mof-surface));
+  --mof-field: color-mix(in srgb, var(--mof-surface) 60%, var(--mof-background));
+  --mof-panel-shadow: 0 1px 2px color-mix(in srgb, var(--mof-shade) 6%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--mof-shade) 35%, transparent);
+  --mof-glow: 18%;
+  --mof-play: var(--mof-accent);
+  --mof-play-ink: var(--mof-accent-ink);
+  --mof-audio-glow: #4FB4E8;
+  --mof-audio-a: #178A96;
+  --mof-audio-b: #0F6276;
 }
 @media (prefers-color-scheme: light) {
 [data-theme="system"] {
-  --mof-background: #F5F7F9;
+  --mof-background: #EEF0FB;
   --mof-surface: #FFFFFF;
-  --mof-border: #D4DBE1;
-  --mof-text: #15171E;
-  --mof-text-muted: #536170;
-  --mof-accent: #216E58;
+  --mof-border: #DFE2F3;
+  --mof-text: #15172B;
+  --mof-text-muted: #565C78;
+  --mof-accent: #4350CC;
   --mof-accent-ink: #FFFFFF;
-  --mof-focus: #216E58;
-  --mof-border-interactive: #727E89;
-  --mof-error: #A12832;
-  --mof-warning: #805210;
-  --mof-success: #216E58;
+  --mof-focus: #4350CC;
+  --mof-border-interactive: #7D84A6;
+  --mof-error: #B3263A;
+  --mof-warning: #80500C;
+  --mof-success: #17694F;
+  --mof-shade: #2A2F6B;
+  --mof-hover-tint: var(--mof-accent);
+  --mof-line: color-mix(in srgb, var(--mof-accent) 24%, var(--mof-surface));
+  --mof-field: color-mix(in srgb, var(--mof-surface) 60%, var(--mof-background));
+  --mof-panel-shadow: 0 1px 2px color-mix(in srgb, var(--mof-shade) 6%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--mof-shade) 35%, transparent);
+  --mof-glow: 18%;
+  --mof-play: var(--mof-accent);
+  --mof-play-ink: var(--mof-accent-ink);
+  --mof-audio-glow: #4FB4E8;
+  --mof-audio-a: #178A96;
+  --mof-audio-b: #0F6276;
 }
 }
 @media (prefers-color-scheme: dark) {
@@ -79,8 +113,8 @@
   --mof-font-small-size: 14px;
   --mof-font-meta-size: 12px;
   --mof-accent-soft: color-mix(in srgb, var(--mof-accent) 14%, transparent);
-  --mof-hover: color-mix(in srgb, var(--mof-text) 8%, transparent);
-  --mof-shadow: 0 6px 24px rgb(0 0 0 / .28);
+  --mof-hover: color-mix(in srgb, var(--mof-hover-tint) 8%, transparent);
+  --mof-shadow: 0 6px 24px color-mix(in srgb, var(--mof-shade) 28%, transparent);
 }
 @media (prefers-reduced-motion: reduce){ :root { --mof-motion: 0ms; } }
 @font-face { font-family: "Inter"; src: url("../fonts/Inter/Inter_400Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }

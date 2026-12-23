@@ -34,7 +34,7 @@ test('every background and accent pair keeps readable text', () => {
 });
 
 test('an accent alone keeps the visitor theme and stays readable on it', () => {
-  for (const [theme, under] of [['dark', ['#0d0e12', '#151823']], ['light', ['#f5f7f9', '#ffffff']]]) {
+  for (const [theme, under] of [['dark', ['#0d0e12', '#151823']], ['light', ['#eef0fb', '#ffffff']]]) {
     for (const accent of colors) {
       const look = skin.skinLook({ accent }, theme);
       assert.equal(look.theme, undefined);
