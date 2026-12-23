@@ -264,7 +264,7 @@ export function ShareHub({ initialId, initialLibraryId }: { initialId?: string; 
         </li>)}
       </ul></> : <p>{t('Tu n’as pas encore de playlist.')} <a href="#/">{t('Crées-en une')}</a> {t('pour pouvoir la partager.')}</p>}
     <dialog ref={dialog} className="share-sheet" aria-labelledby="share-sheet-title" onClose={() => { setSharing(undefined); }}
-      onPointerDown={event => { pressedOutside.current = isOutside(event); }}
+      onMouseDown={event => { pressedOutside.current = isOutside(event); }} // Safari omet `pointerdown` après un lien glissé
       onClick={event => { if (pressedOutside.current && isOutside(event)) event.currentTarget.close(); }}>
       {sharing && <div className="share-head">
         <IconButton icon="x" label={t('Fermer')} tip={t('Fermer')} onClick={() => dialog.current?.close()} />
