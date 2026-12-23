@@ -271,3 +271,11 @@ a.shuffle-icon:hover { filter: brightness(1.08); }
   .filters-panel[open]::before { content: ''; position: fixed; z-index: 59; inset: 0; background: rgba(0, 0, 0, .55); }
 }
 button.new-library { place-items: center; align-content: center; border-style: dashed; text-align: center; }
+
+/* Lecteur réduit à la barre du bas (Explorer) : il reste monté, seule sa fenêtre flottante peut s'afficher. */
+main > section[data-docked] { height: 0; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden; box-shadow: none; }
+section[data-docked] > :not(.media-host, .floating-close, .floating-tools) { display: none; }
+section[data-docked] > .media-host:not([data-floating]) > *, section[data-docked] > .media-host audio { visibility: hidden; }
+main > section:has(> .reader-reduce) { position: relative; }
+.reader-reduce { position: absolute; z-index: 2; top: .6rem; right: .6rem; margin: 0; border-color: transparent; }
+.reader-reduce .tip { left: auto; right: 0; transform: none; }

@@ -19,6 +19,8 @@ type Props = {
   showNavigation?: boolean;
   resumeAt?: number;
   onResume?(seconds: number): void;
+  /** Lecteur Drive ou PeerTube ouvert ou fermé : il n'a pas d'autres commandes que les siennes. */
+  onEmbed?(open: boolean): void;
   // Commandes propres à l'espace de travail, absentes du lecteur intégré à un site.
   start?: ReactNode;
   shuffle?: ReactNode;
@@ -27,7 +29,7 @@ type Props = {
   note?: ReactNode;
 };
 
-export function PlaybackPanel({ player, queue, host, chooseFile, showNavigation = true, resumeAt, onResume, start, shuffle, repeat, end, note }: Props) {
+export function PlaybackPanel({ player, queue, host, chooseFile, showNavigation = true, resumeAt, onResume, onEmbed, start, shuffle, repeat, end, note }: Props) {
   const current = queue.entries[queue.index];
   const external = current?.source === 'social' ? current : undefined;
   const peertube = external?.provider === 'peertube' ? external : undefined;
@@ -63,8 +65,8 @@ export function PlaybackPanel({ player, queue, host, chooseFile, showNavigation 
     <>
       {current && <h2 className="current-title">{current.title}</h2>}
         <div ref={host} className="media-host" />
-        {drive && <DrivePreview key={drive.id} url={drive.url} title={drive.title} />}
-        {peertube && <PeerTubePlayer key={peertube.id} url={peertube.url} title={peertube.title} />}
+        {drive && <DrivePreview key={drive.id} url={drive.url} title={drive.title} onOpen={onEmbed} />}
+        {peertube && <PeerTubePlayer key={peertube.id} url={peertube.url} title={peertube.title} onOpen={onEmbed} />}
         <p role="status">{status}</p>
         {queue.entries.length > 0 && <div className="player-bar controls">
           <div className="player-side">{start}</div>

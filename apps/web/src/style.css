@@ -685,6 +685,21 @@ section[aria-labelledby="playlist-title"] > .queue-heading { flex-wrap: wrap; ro
 .add-link .fields label { display: grid; gap: .3rem; }
 .add-link .fields input, .add-link .fields select { width: 100%; }
 .add-link button[type="submit"] { width: 100%; justify-content: center; margin-top: .6rem; }
+.link-row { display: flex; align-items: end; gap: .5rem; }
+.link-row label { flex: 1; min-width: 0; }
+.link-row button { flex: none; margin: 0; }
+.add-notice { margin: .5rem 0 0; overflow-wrap: anywhere; }
+.add-notice:empty { display: none; }
+.search-sites { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .85rem; font-size: .85rem; }
+.search-sites > span { flex-basis: 100%; color: var(--mof-text-muted); }
+.search-sites a { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .3rem .8rem; border: 1px solid var(--mof-border-interactive); border-radius: 999px; color: var(--mof-text); text-decoration: none; }
+.search-sites a:hover { background: var(--mof-accent-soft); }
+.page-episodes { min-width: 0; max-height: 20rem; margin: .75rem 0 0; padding: 0; border: 0; overflow-y: auto; }
+.page-episodes legend { padding: 0; font-weight: 700; }
+.page-episodes label { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: .35rem .2rem; cursor: pointer; }
+.page-episodes input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--mof-accent); }
+.page-episodes span { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.page-episodes small { display: block; color: var(--mof-text-muted); }
 .add-zone > [role="alert"] { margin: .75rem 0 0; }
 @media (min-width: 48rem) {
   .add-zone-body { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 1rem; }

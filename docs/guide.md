@@ -95,6 +95,12 @@ Le suivi fonctionne sans compte. Il est lié au site et au navigateur utilisés,
 
 Dans Paramètres, fais glisser « Ajouter à MyOpenFlux » dans ta barre de favoris. Sur la page d’un média, clique sur ce favori : MyOpenFlux s’ouvre avec le lien et le titre préremplis. Rien n’est ajouté tant que tu ne cliques pas sur « Ajouter à la file ». Le lien voyage après le « # » de l’adresse, il n’est donc pas envoyé à l’hébergeur de l’application.
 
+## Où chercher ?
+
+Dans « Ajouter », tape un nom puis choisis Radio Browser, Podverse, Apple Podcasts ou YouTube : le site s’ouvre dans un nouvel onglet avec ta recherche. Copie l’adresse de la page trouvée, reviens et clique sur « Coller ». Une radio, un épisode ou une vidéo s’ajoute aussitôt ; pour la page d’un podcast, choisis parmi ses 10 derniers épisodes. Le navigateur peut demander une autorisation ou afficher une bulle « Coller ». Le favori « Ajouter à MyOpenFlux » marche aussi depuis ces pages.
+
+L’app n’interroge un de ces sites que lorsque tu ajoutes l’un de ses liens. Elle n’affiche aucune image venant d’eux.
+
 ## Vérifier les liens
 
 Dans la file, « Vérifier les liens » demande à YouTube et Vimeo si chaque vidéo existe encore. Les médias introuvables, privés ou non intégrables sont listés, et tu choisis de les retirer ou non. Les autres sources et les blocages par pays ne sont pas vérifiés.

@@ -3186,6 +3186,77 @@ test('la vidéo se détache en petite fenêtre quand le lecteur sort de l’écr
   await expect(close).toBeHidden();
 });
 
+test('Explorer réduit le lecteur à la barre du bas sans interrompre la lecture', async ({ page }) => {
+  await setup(page);
+  await page.route('https://media.example.test/film.mp4', route => route.fulfill({ path: 'dist/examples/flux.mp4', contentType: 'video/mp4' }));
+  await add(page, 'https://media.example.test/son.wav', 'Un son');
+  await add(page, 'https://media.example.test/film.mp4', 'Un film', 'video');
+  await page.locator('audio').evaluate(audio => { audio.dataset.session = 'original'; });
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Explorer' }).click();
+
+  const reader = page.locator('section[aria-labelledby="reader-title"]');
+  const bar = page.getByRole('region', { name: 'Mini-lecteur' });
+  const explorer = page.getByRole('region', { name: 'Explorer' });
+  await expect(bar).toBeVisible();
+  await expect(reader.getByRole('button', { name: 'Suivant', exact: true })).toBeHidden();
+  await expect(explorer.getByRole('heading', { name: 'Explorer' })).toBeInViewport();
+  await expect(explorer.getByRole('button', { name: /^Un son/ })).toBeInViewport();
+
+  // Le titre rouvre le même lecteur en grand, une icône le réduit de nouveau.
+  await bar.getByRole('button', { name: 'Ouvrir le lecteur : Un son' }).click();
+  await expect(reader.getByRole('button', { name: 'Suivant', exact: true })).toBeVisible();
+  await expect(page.locator('audio')).toHaveAttribute('data-session', 'original');
+  await reader.getByRole('button', { name: 'Réduire le lecteur' }).click();
+  await expect(reader.getByRole('button', { name: 'Suivant', exact: true })).toBeHidden();
+  await expect(bar).toBeVisible();
+
+  // Une vidéo lancée se regarde en fenêtre flottante ; fermée, elle revient quand on la relance.
+  const host = page.locator('.media-host');
+  await expect(host).not.toHaveAttribute('data-floating', '');
+  await explorer.getByRole('button', { name: /^Un film/ }).click();
+  await expect(host).toHaveAttribute('data-floating', '');
+  await expect(host.locator('video')).toBeInViewport();
+  await page.getByRole('button', { name: 'Fermer la fenêtre flottante' }).click();
+  await expect(host).not.toHaveAttribute('data-floating', '');
+  await expect(host.locator('video')).toBeHidden();
+  await explorer.getByRole('button', { name: /^Un film/ }).click();
+  await expect(host).toHaveAttribute('data-floating', '');
+});
+
+test('dans Explorer, YouTube flotte et Drive ou PeerTube ouvrent leur lecteur en grand', async ({ page }) => {
+  await setup(page);
+  await page.route(/^https:\/\/(drive\.google\.com|framatube\.org)\//, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Lecteur</title>' }));
+  await add(page, 'https://media.example.test/son.wav', 'Un son');
+  await add(page, 'https://youtu.be/abcdefghijk', 'Vidéo YouTube');
+  await add(page, 'https://drive.google.com/file/d/file-id/view', 'Fichier Drive');
+  await add(page, 'https://framatube.org/w/9c9de5e8-0a1e-484a-b099-e80766180a6d', 'Vidéo PeerTube');
+  const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+  await nav.getByRole('link', { name: 'Explorer' }).click();
+  const explorer = page.getByRole('region', { name: 'Explorer' });
+  const reader = page.locator('section[aria-labelledby="reader-title"]');
+
+  // Lecture automatique refusée par le navigateur : la fenêtre doit être là pour qu'on y clique.
+  await explorer.getByRole('button', { name: /^Vidéo YouTube/ }).click();
+  await expect(page.locator('.media-host[data-floating] iframe')).toBeInViewport();
+  await page.getByRole('button', { name: 'Lire dans le mini-lecteur' }).click();
+  await expect(page.getByRole('button', { name: 'Pause dans le mini-lecteur' })).toBeVisible();
+
+  for (const [title, open, frame] of [
+    ['Fichier Drive', 'Afficher le lecteur Drive', 'Lecteur Google Drive — Fichier Drive'],
+    ['Vidéo PeerTube', 'Lire', 'Lecteur PeerTube — Vidéo PeerTube'],
+  ]) {
+    await explorer.getByRole('button', { name: new RegExp('^' + title) }).click();
+    await expect(page.locator('[data-floating]')).toHaveCount(0);
+    await reader.getByRole('button', { name: open, exact: true }).click();
+    await expect(page.getByTitle(frame)).toBeInViewport();
+    // Ouvert, ce lecteur ne se réduit pas : la barre du bas ne pourrait pas l'arrêter.
+    await expect(reader.getByRole('button', { name: 'Réduire le lecteur' })).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Ma bibliothèque' }).click();
+    await nav.getByRole('link', { name: 'Explorer' }).click();
+    await expect(page.getByTitle(frame)).toBeVisible();
+  }
+});
+
 test('les actions de playlist sont des icônes nommées et les « i » n’expliquent que sur demande', async ({ page }) => {
   await setup(page);
   await add(page, 'https://media.example.test/un.wav', 'Premier titre');

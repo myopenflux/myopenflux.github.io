@@ -55,19 +55,22 @@ const tabs = [
   { id: 'share', label: 'Partager', href: '#/partager', icon: 'share' },
 ] as const;
 
-export function WorkspaceDock({ view, shared, player, queue, reader, chooseFile }: {
+export function WorkspaceDock({ view, shared, player, queue, reader, docked, onOpenReader, chooseFile }: {
   view?: View;
   shared: boolean;
   player: Player;
   queue: Queue;
   reader: RefObject<HTMLElement | null>;
+  /** Lecteur réduit à la barre : elle reste affichée tant qu'il n'est pas rouvert. */
+  docked: boolean;
+  onOpenReader(): void;
   chooseFile(id: string): void;
 }) {
   const readerVisible = useReaderVisible(reader);
   const keyboard = useScreenKeyboard();
   const menu = useRef<HTMLDetailsElement>(null);
   const current = queue.entries[queue.index];
-  const showMini = Boolean(current && (view === 'library' || !readerVisible));
+  const showMini = Boolean(current && (docked || view === 'library' || !readerVisible));
   const primary = primaryPlaybackAction(player, queue, chooseFile);
   const showDock = !shared || showMini;
 
@@ -79,16 +82,11 @@ export function WorkspaceDock({ view, shared, player, queue, reader, chooseFile 
     return () => document.removeEventListener('pointerdown', closeMenu);
   }, []);
 
-  function openReader() {
-    reader.current?.focus({ preventScroll: true });
-    reader.current?.scrollIntoView({ block: 'start' });
-  }
-
   return <>
     {shared && <p><a href="#/">{t('Ouvrir mon espace')}</a></p>}
     {showDock && <div className="workspace-dock" data-keyboard={keyboard || undefined}>
       {showMini && current && <section className="mobile-mini-player" aria-label={t('Mini-lecteur')}>
-        <button type="button" className="mini-title" onClick={openReader} aria-label={t('Ouvrir le lecteur : {title}', { title: current.title })}>
+        <button type="button" className="mini-title" onClick={onOpenReader} aria-label={t('Ouvrir le lecteur : {title}', { title: current.title })}>
           <strong>{current.title}</strong>
           <small>{queue.state === 'unavailable' ? t('Média indisponible')
             : queue.state === 'loading' || queue.state === 'buffering' ? t('Chargement…') : t('Ouvrir le lecteur')}</small>

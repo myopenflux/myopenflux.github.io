@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react';
 import lightLogo from '../../../packages/design/logos/logo-light.svg';
 import logo from '../../../packages/design/logos/logo-dark.svg';
@@ -98,10 +99,22 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
   const [attempt, setAttempt] = useState(0);
   const isShared = Boolean(selection) || sharedSource !== undefined;
   const view = route?.view ?? 'studio';
+  // Mode découverte (comme TikTok ou YouTube Shorts) : plein écran, un geste vertical pour passer au suivant.
+  const [discover, setDiscover] = useState(false);
   const inStudio = !isShared && view === 'studio';
   const studioOpen = inStudio && organizing;
   // Rien à lire : on n'affiche pas un lecteur vide, la zone d'ajout prend la place.
   const readerHidden = queue.entries.length === 0 && (view !== 'studio' || inStudio);
+  // Explorer montre d'abord les médias : le lecteur y tient dans la barre du bas, son titre le rouvre en grand.
+  // Une vidéo lancée se regarde dans la fenêtre flottante. Le lecteur reste monté : la lecture continue.
+  const [readerOpened, setReaderOpened] = useState(false);
+  useEffect(() => { setReaderOpened(false); }, [view]);
+  // Un lecteur Drive ou PeerTube ouvert reste visible : réduit, il jouerait sans qu'on puisse l'arrêter.
+  const [embedded, setEmbedded] = useState<string>();
+  const embedOpen = embedded !== undefined && embedded === queue.entries[queue.index]?.id;
+  const docked = !isShared && view === 'explorer' && !readerOpened && !embedOpen && !discover && !readerHidden;
+  const started = queue.confirmed || queue.requestPlay || queue.state === 'playing' || queue.state === 'buffering' || queue.state === 'blocked-autoplay';
+  const dockState = useRef({ docked, started });
   const addZone = (title: string) => <AddZone title={title} onFiles={addFiles} onChoose={() => chooseFile()} onAdd={addMedia} incoming={incoming} error={error} />;
   const pageTitle = selection?.title ?? (isShared ? shared?.name ?? t('Playlist partagée')
     : view === 'explorer' ? t('Explorer') : view === 'library' ? t('Ma bibliothèque') : view === 'share' ? t('Partager') : view === 'settings' ? t('Paramètres') : t('Créer'));
@@ -202,8 +215,10 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
     function apply() {
       const el = host.current;
       if (!el) return;
-      if (visible) dismissed.current = false;
-      const shouldFloat = !visible && !dismissed.current && !creating.current && !failed.current && Boolean(el.querySelector('iframe, video'));
+      const dock = dockState.current;
+      const shown = visible && !dock.docked;
+      if (shown) dismissed.current = false;
+      const shouldFloat = !shown && (!dock.docked || dock.started) && !dismissed.current && !creating.current && !failed.current && Boolean(el.querySelector('iframe, video'));
       if (shouldFloat && !el.hasAttribute('data-floating')) {
         // La place du lecteur est conservée pour éviter un saut de page.
         el.style.minHeight = el.getBoundingClientRect().height + 'px';
@@ -226,6 +241,17 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
       element.removeAttribute('data-floating'); element.style.minHeight = '';
     };
   }, [isShared]);
+  function openReader() {
+    flushSync(() => setReaderOpened(true));
+    reader.current?.focus({ preventScroll: true });
+    reader.current?.scrollIntoView({ block: 'start' });
+  }
+  function playFromExplorer(media: Media) {
+    dismissed.current = false;
+    player.playSaved(media);
+    // Drive et PeerTube se commandent dans leur propre lecteur, sans fenêtre flottante : on l'ouvre en grand.
+    if (media.source === 'drive' || media.source === 'social' && media.provider === 'peertube') openReader();
+  }
   function closeFloating() { dismissed.current = true; applyFloating.current(); }
   // Fenêtre flottante déplaçable (poignée, ou flèches du clavier) et agrandissable.
   function moveFloating(x: number, y: number) {
@@ -262,8 +288,6 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
     moveFloating(box.left + step[0], box.top + step[1]);
   }
   const [floatLarge, setFloatLarge] = useState(false);
-  // Mode découverte (comme TikTok ou YouTube Shorts) : plein écran, un geste vertical pour passer au suivant.
-  const [discover, setDiscover] = useState(false);
   const swipeStart = useRef<number | undefined>(undefined);
   const lastWheel = useRef(0);
   useEffect(() => {
@@ -288,6 +312,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
     requestAnimationFrame(placeFloating.current);
   }, [floatLarge]);
   useEffect(() => { creating.current = studioOpen || Boolean(route?.appearance); applyFloating.current(); }, [studioOpen, route?.appearance]);
+  useEffect(() => { dockState.current = { docked, started }; applyFloating.current(); }, [docked, started]);
   useEffect(() => { failed.current = queue.state === 'unavailable'; applyFloating.current(); }, [queue.state]);
   // Changer d'étape garde le haut du parcours en vue.
   const removal = useUndoableRemoval(player);
@@ -435,9 +460,9 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
         accept="audio/*,video/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.oga,.opus,.aif,.aiff,.mp4,.m4v,.webm,.mov,.ogv,.mkv"
         onChange={addLocalFile} />}
       <header>
-        {readerHidden ? <h1 className="brand">{brand}</h1> : <div className="brand">{brand}</div>}
+        {readerHidden || docked ? <h1 className="brand">{brand}</h1> : <div className="brand">{brand}</div>}
         <WorkspaceDock view={selection?.origin ?? view} shared={isShared && !selection} player={player} queue={queue}
-          reader={reader} chooseFile={chooseFile} />
+          reader={reader} docked={docked} onOpenReader={openReader} chooseFile={chooseFile} />
       </header>
       {inStudio && !studioOpen && route?.requestedId && <PlaylistHero id={route.requestedId}
         onPlay={() => player.dispatch({ type: 'select', index: 0, requestPlay: true })}
@@ -447,6 +472,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
         }}
         onEdit={() => { setOrganizing(true); setStudioStep(1); }} />}
       <section ref={reader} tabIndex={-1} aria-labelledby="reader-title" hidden={readerHidden}
+        data-docked={docked ? '' : undefined}
         data-compact={!isShared && (view !== 'studio' || studioOpen) && !discover ? '' : undefined}
         data-discover={discover ? '' : undefined} onKeyDown={discover ? discoverKeys : undefined}
         onWheel={discover ? discoverWheel : undefined}>
@@ -484,8 +510,11 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
             aria-label={floatLarge ? t('Réduire la fenêtre flottante') : t('Agrandir la fenêtre flottante')}
             onClick={() => setFloatLarge(value => !value)}><Icon name={floatLarge ? 'minimize' : 'maximize'} /></button>
         </div>
+        {!isShared && view === 'explorer' && readerOpened && !embedOpen && !discover && <IconButton icon="minimize" className="reader-reduce"
+          label={t('Réduire le lecteur')} tip={t('Réduire')} onClick={() => setReaderOpened(false)} />}
         <PlaybackPanel player={player} queue={queue} host={host} chooseFile={chooseFile}
           resumeAt={resumeAt} onResume={seconds => void resume(seconds)}
+          onEmbed={open => setEmbedded(open ? current?.id : undefined)}
           start={!discover && !selection && current && (current.source !== 'local' || current.file) &&
             <PersonalVote vote={preferences.byKey.get(mediaBookmarkKey(current))?.vote ?? 0}
               disabled={!preferences.ready || preferences.busy}
@@ -574,7 +603,7 @@ function App({ sharedSource, expectedId, initialDraft, onRestore, restoreResult,
         {onRestore && <WorkspaceBackup onRestore={onRestore} result={restoreResult} />}
       </div>}
       {!isShared && view === 'settings' && <WorkspaceSettings />}
-      {!isShared && view === 'explorer' && <Explore onPlay={player.playSaved} menu={{ ...menuContext, actions: { playNext: media => player.playNext(queueCopy(media)), queue: addFromCatalog } }} />}
+      {!isShared && view === 'explorer' && <Explore onPlay={playFromExplorer} menu={{ ...menuContext, actions: { playNext: media => player.playNext(queueCopy(media)), queue: addFromCatalog } }} />}
       {!isShared && view === 'share' && <ShareHub key={route?.requestedId ?? route?.libraryId} initialId={route?.requestedId} initialLibraryId={route?.libraryId} />}
       {!isShared && view === 'library' && <>
         <LibraryOverview key={route?.libraryId} selectedId={route?.libraryId} favorites={preferences.favorites?.length ?? 0} waiting={watchLater.items?.length ?? 0} history={history.length} shelf={route?.shelf} />
