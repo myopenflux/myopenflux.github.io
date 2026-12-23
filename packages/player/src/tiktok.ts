@@ -13,11 +13,13 @@ function failure(code: unknown): Failure {
   return 'unknown';
 }
 
-export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: 'tiktok' }>, emit: (event: PlayerEvent) => void): Session {
+export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: 'tiktok' }>, emit: (event: PlayerEvent) => void, startNow = false): Session {
   const frame = document.createElement('iframe');
   frame.className = 'tiktok-player';
   const playerUrl = (autoplay: 0 | 1) => `${origin}/player/v1/${media.videoId}?autoplay=${autoplay}&loop=0`;
-  frame.src = playerUrl(0);
+  // Asked to play at once: load the page a single time, already in autoplay. Loading it idle and then again
+  // to play doubled the wait and discarded any click made inside the first page.
+  frame.src = playerUrl(startNow ? 1 : 0);
   frame.title = playerText('Lecteur {source} — {title}', { source: 'TikTok', title: media.title });
   frame.allow = 'autoplay; fullscreen';
   frame.allowFullscreen = true;
@@ -27,20 +29,40 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
   const events = new AbortController();
   let ready = false;
   let providerReady = false;
-  let activated = false;
+  let activated = startNow;
+  let wanted = startNow;
+  let unmutedAt: number | undefined;
+  let playingAt: number | undefined;
+  let soundSettled = false;
   let playTimer: number | undefined;
   let currentTime: number | undefined;
   let duration: number | undefined;
   let pendingSeek: { seconds: number; timer: number; resolve(result: boolean): void } | undefined;
   const stopWaiting = watchReady(emit);
 
-  function send(type: 'play' | 'pause' | 'seekTo' | 'unMute', value?: number) {
+  function send(type: 'play' | 'pause' | 'seekTo' | 'mute' | 'unMute', value?: number) {
     frame.contentWindow?.postMessage({ 'x-tiktok-player': true, type, value }, origin);
   }
 
   function clearPlayTimer() {
     clearTimeout(playTimer);
     playTimer = undefined;
+  }
+
+  function unmute() {
+    unmutedAt = performance.now();
+    send('unMute');
+  }
+
+  // The player starts muted. A browser that wants a click inside the frame before any sound stops it
+  // as soon as it is unmuted: keep playing muted then, so that a single click brings the sound back.
+  function resumeMuted() {
+    if (!wanted || unmutedAt === undefined || performance.now() - unmutedAt > 1500) return false;
+    unmutedAt = undefined;
+    soundSettled = true;
+    send('mute');
+    send('play');
+    return true;
   }
 
   function finishSeek(result: boolean) {
@@ -68,19 +90,24 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
     if (data.type === 'onPlayerReady' && !providerReady) {
       providerReady = true;
       if (activated) {
-        // The reloaded player may start on its own, possibly muted: align it with what was asked.
-        if (playTimer === undefined) send('pause');
-        else send('unMute');
+        // In autoplay the player starts on its own, muted: align it with what was asked.
+        if (wanted) unmute();
+        else send('pause');
       }
       if (ready && playTimer !== undefined) send('play');
       markReady();
     } else if (data.type === 'onStateChange' && ready) {
       switch (value) {
         case 0: clearPlayTimer(); emit({ type: 'ended' }); break;
-        case 1: clearPlayTimer(); emit({ type: 'playing' }); break;
-        case 2: clearPlayTimer(); emit({ type: 'paused' }); break;
+        case 1: playingAt ??= performance.now(); clearPlayTimer(); emit({ type: 'playing' }); break;
+        case 2: if (!resumeMuted()) { clearPlayTimer(); emit({ type: 'paused' }); } break;
         case 3: emit({ type: 'buffering' }); break;
       }
+    } else if (data.type === 'onMute' && value === true && activated && wanted && !soundSettled) {
+      // The player can mute itself again while it starts, after the first request: ask once more.
+      // Later on, the visitor is the one muting.
+      soundSettled = true;
+      if (playingAt === undefined || performance.now() - playingAt < 3000) unmute();
     } else if (data.type === 'onCurrentTime' && ready && value && typeof value === 'object') {
       if ('duration' in value && typeof value.duration === 'number' && Number.isFinite(value.duration) && value.duration > 0) {
         duration = value.duration;
@@ -92,6 +119,7 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
     } else if (data.type === 'onPlayerError') {
       // The player can send a deprecated generic onError before this specific event.
       const code = value && typeof value === 'object' && 'errorCode' in value ? value.errorCode : value;
+      if (code === 3002 && resumeMuted()) return;
       stopWaiting();
       clearPlayTimer();
       finishSeek(false);
@@ -103,6 +131,7 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
 
   return {
     play() {
+      wanted = true;
       if (!ready || playTimer !== undefined) return;
       const blocked = () => {
         clearPlayTimer();
@@ -122,6 +151,7 @@ export function mountTikTok(host: HTMLElement, media: Extract<Media, { source: '
       send('play');
     },
     pause() {
+      wanted = false;
       clearPlayTimer();
       if (ready) send('pause');
     },

@@ -113,7 +113,7 @@ export function createPlayer(
         const host = getHost();
         const session = item.source === 'youtube' ? mountYouTube(host, item, emit)
           : item.source === 'vimeo' ? mountVimeo(host, item, emit)
-          : item.source === 'tiktok' ? mountTikTok(host, item, emit)
+          : item.source === 'tiktok' ? mountTikTok(host, item, emit, state.requestPlay)
           : item.source === 'local' ? mountNative(host, { ...item, file: item.file! }, emit)
           : mountNative(host, item, emit);
         active = { generation, session, media: item };

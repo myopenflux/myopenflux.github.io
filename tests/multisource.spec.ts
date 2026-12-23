@@ -355,7 +355,8 @@ test('ajoute une vidéo TikTok, enchaîne vers un audio et garde le lien source 
       <!doctype html><button id="end">Terminer la vidéo</button>
       <script>
         const emit = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
-        let played = false;
+        // Refuse la lecture avec le son, puis la reprise muette tentée par l'app ; le clic suivant réussit.
+        let refusals = 2;
         const fail = code => {
           emit('onError', 1);
           emit('onPlayerError', { errorCode: code });
@@ -363,9 +364,8 @@ test('ajoute une vidéo TikTok, enchaîne vers un audio et garde le lien source 
         addEventListener('message', ({ data }) => {
           if (data['x-tiktok-player'] !== true) return;
           if (data.type === 'play') {
-            if (played) emit('onStateChange', 1);
-            else fail(3002);
-            played = true;
+            if (refusals-- > 0) fail(3002);
+            else emit('onStateChange', 1);
           }
           if (data.type === 'pause') emit('onStateChange', 2);
         });
@@ -404,6 +404,47 @@ test('ajoute une vidéo TikTok, enchaîne vers un audio et garde le lien source 
   const data = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'));
   expect(data.media[0].source).toEqual({ provider: 'tiktok', url: source });
 });
+
+for (const soundRefused of [false, true]) {
+  test(`lance une vidéo TikTok en un clic et un seul chargement${soundRefused ? ', sans le son si le navigateur le refuse' : ''}`, async ({ page }) => {
+    await setup(page);
+    const loads: string[] = [];
+    await page.route('https://www.tiktok.com/player/v1/**', async route => {
+      loads.push(new URL(route.request().url()).search);
+      // Comme le vrai lecteur : muet au départ en lecture automatique, puis arrêté si le son exige un clic dans le cadre.
+      await route.fulfill({ contentType: 'text/html; charset=utf-8', body: `
+        <!doctype html><p id="log"></p>
+        <script>
+          const emit = (type, value) => parent.postMessage({ type, value, 'x-tiktok-player': true }, '*');
+          let muted = true;
+          addEventListener('message', ({ data }) => {
+            if (data['x-tiktok-player'] !== true) return;
+            document.querySelector('#log').textContent += data.type + ' ';
+            if (data.type === 'mute') muted = true;
+            if (data.type === 'unMute') { muted = false; if (${soundRefused}) emit('onStateChange', 2); }
+            if (data.type === 'play') emit('onStateChange', muted || !${soundRefused} ? 1 : 2);
+            if (data.type === 'pause') emit('onStateChange', 2);
+          });
+          if (new URLSearchParams(location.search).get('autoplay') === '1') {
+            emit('onPlayerReady');
+            emit('onStateChange', 1);
+            // Le vrai lecteur se recoupe le son après la première demande.
+            setTimeout(() => { muted = true; emit('onMute', true); }, 300);
+          }
+        </script>
+      ` });
+    });
+    await add(page, 'https://media.example.test/avant-tiktok.wav', 'Audio avant');
+    await add(page, 'https://www.tiktok.com/@scout2015/video/6718335390845095173', 'Vidéo directe');
+    await page.getByRole('button', { name: 'Vidéo directe TikTok', exact: true }).click();
+    const log = page.locator('iframe.tiktok-player').contentFrame().locator('#log');
+    await expect(log).toContainText(soundRefused ? 'mute play' : /unMute.*unMute/);
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    expect(loads).toEqual(['?autoplay=1&loop=0']);
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Lire', exact: true })).toBeVisible();
+  });
+}
 
 test('publie l’identité visuelle d’une playlist et la refuse si une adresse n’est pas sûre', async ({ page }) => {
   await setup(page);
