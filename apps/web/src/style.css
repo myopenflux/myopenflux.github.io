@@ -848,10 +848,7 @@ section[data-discover] .controls { grid-row: 4; justify-content: center; positio
 .welcome-icon svg { width: 2.1rem; height: 2.1rem; }
 .welcome h2 { margin: 0 0 .6rem; font-size: 1.45rem; line-height: 1.2; }
 .welcome p { margin: 0 auto; max-width: 26rem; color: var(--mof-text-muted); line-height: 1.5; }
-.welcome-uses { list-style: none; margin: .25rem 0 1rem; padding: 0; display: grid; gap: .6rem; text-align: left; }
-.welcome-uses li { padding: .65rem .85rem; border: 1px solid var(--mof-border); border-radius: var(--mof-radius-md); color: var(--mof-text-muted); }
-.welcome-uses strong { color: var(--mof-text); }
-.welcome p.welcome-note { font-size: .88rem; }
+.welcome p.welcome-note { margin-top: .6rem; font-size: .88rem; }
 .welcome-dots { display: flex; justify-content: center; gap: .4rem; margin: 1.25rem 0 1rem; }
 .welcome-dots span { width: .5rem; height: .5rem; border-radius: 50%; background: var(--mof-border-interactive); }
 .welcome-dots span[data-active] { width: 1.4rem; border-radius: 1rem; background: var(--mof-accent); }
@@ -864,8 +861,6 @@ section[data-discover] .controls { grid-row: 4; justify-content: center; positio
   .welcome-icon { width: 3.25rem; height: 3.25rem; margin: .5rem auto .6rem; }
   .welcome-icon svg { width: 1.6rem; height: 1.6rem; }
   .welcome h2 { font-size: 1.25rem; }
-  .welcome-uses { gap: .4rem; }
-  .welcome-uses li { padding: .45rem .7rem; font-size: .92rem; }
   .welcome-dots { margin: .75rem 0 .5rem; }
 }
 
@@ -995,3 +990,55 @@ button.browse-card.shared-card:hover .shared-cover, button.browse-card.shared-ca
   .example-libraries[data-compact] > ul > li { flex: 0 0 min(15rem, 80%); scroll-snap-align: start; }
   .shared-hero:has(> .example-art) { align-items: start; gap: 1rem; }
 }
+
+/* Parcours de présentation : cartes des quatre usages, consigne fixée en haut, démo dessous. */
+.story-cards { display: grid; gap: .6rem; margin: .25rem 0 1rem; padding: 0; list-style: none; text-align: left; }
+.story-cards a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .85rem; height: 100%; padding: .7rem .85rem; border: 1px solid var(--mof-border); border-radius: 14px; background: var(--mof-background); color: var(--mof-text); text-decoration: none; }
+.story-cards a:hover { border-color: var(--mof-accent); }
+.story-cards strong, .story-cards small { display: block; }
+.story-cards small { margin-top: .1rem; color: var(--mof-text-muted); font-size: .875rem; line-height: 1.35; }
+.story-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--mof-accent); color: var(--mof-accent-ink); }
+@media (min-width: 48rem) { .tour > .story-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.tour { scroll-margin-top: .5rem; }
+.tour-guide { position: sticky; z-index: 5; top: max(.5rem, env(safe-area-inset-top)); margin-bottom: 1.25rem; padding: .75rem 1rem 1rem; border: 1px solid var(--mof-accent); border-radius: 16px; background: var(--mof-surface); box-shadow: var(--mof-panel-shadow); }
+.tour-top { display: flex; align-items: center; gap: .75rem; }
+.tour-story { display: flex; align-items: center; gap: .45rem; min-width: 0; margin: 0; color: var(--mof-accent); font-size: .9rem; font-weight: 700; }
+.tour-story .icon { flex: none; }
+.tour-top .welcome-dots { flex: none; margin: 0 0 0 auto; }
+.tour-quit { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin: 0 -.5rem 0 0; border-radius: 50%; color: var(--mof-text); }
+.tour-quit:hover { background: var(--mof-hover); }
+.tour-guide h1 { margin: .15rem 0 .25rem; font-size: clamp(1.3rem, 4.5vw, 1.9rem); line-height: 1.2; outline: none; }
+.tour-hint { margin: 0; color: var(--mof-text-muted); }
+.tour-nav { display: flex; gap: .6rem; margin-top: .75rem; }
+.tour-nav button { margin: 0; }
+.tour-nav button:last-child { margin-left: auto; }
+.tour-note { margin: 1.25rem 0 0; }
+.tour-add .search-sites, .tour-add .link-row ~ :not(label) { display: none; }
+.tour-queue { margin-top: 1rem; }
+.tour .tour-queue .studio-row { flex-wrap: nowrap; }
+.tour .tour-queue .studio-media { order: 0; flex-basis: 0; }
+.tour .studio-media strong { display: block; overflow-wrap: anywhere; }
+.tour .studio-row { background: var(--mof-background); }
+.tour-link { display: grid; gap: .6rem; max-width: 28rem; margin: 1rem auto; text-align: center; }
+.tour-link > strong { font-size: 1.15rem; }
+.tour-form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-bottom: 1.25rem; }
+.tour-form label { display: grid; flex: 1 1 16rem; gap: .3rem; }
+.tour-form button { margin: 0; }
+.tour-form [role="alert"] { flex-basis: 100%; margin: 0; }
+.tour .skin-grid { margin-bottom: 1.25rem; }
+.tour-page h2 { margin: 0 0 .35rem; overflow-wrap: anywhere; }
+.tour-player h2 { overflow-wrap: anywhere; }
+.tour-tile { display: grid; gap: .4rem; }
+.tour-tile small { color: var(--mof-text-muted); }
+.tour-tile .example-art { width: 100%; height: auto; border-radius: 12px; }
+.tour-end { display: grid; justify-items: center; gap: .75rem; padding: 1rem 0; text-align: center; }
+.tour-end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.tour-end-actions > a { min-height: 44px; }
+.tour-end p { margin: 0; }
+.tour-keep { margin: 0; font-size: .875rem; }
+
+/* Le bouton à toucher se signale, sans bouger si la personne a réduit les animations. */
+.tour-add button[type="submit"], .tour-link .share-primary, .tour-form button[type="submit"], .tour-copy { animation: tour-call 1.8s ease-out infinite; }
+@keyframes tour-call { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mof-accent) 55%, transparent); } 70%, to { box-shadow: 0 0 0 .8rem transparent; } }
+@media (prefers-reduced-motion: reduce) { .tour-add button[type="submit"], .tour-link .share-primary, .tour-form button[type="submit"], .tour-copy { animation: none; outline: 2px solid var(--mof-accent); outline-offset: 3px; } }

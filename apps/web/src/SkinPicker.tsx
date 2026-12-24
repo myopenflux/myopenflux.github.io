@@ -12,8 +12,10 @@ const effects = [['glow', 'Lueur'], ['gradient', 'Dégradé'], ['plain', 'Uni']]
 const template: Skin = { name: 'Mon skin', background: '#0b1026', accent: '#8fa8ff' };
 
 // Skin prêt à l'emploi, importé, ou couleur de fond libre. Seules les couleurs sont gardées dans la playlist.
-export function SkinPicker({ value, disabled, idPrefix, onChange }: {
+export function SkinPicker({ value, disabled, idPrefix, simple, onChange }: {
   value: Branding; disabled?: boolean; idPrefix: string; onChange(value: Branding): void;
+  /** Seulement les skins fournis, sans import ni couleurs libres (parcours de présentation). */
+  simple?: boolean;
 }) {
   const mine = useMySkins();
   const [importing, setImporting] = useState(false);
@@ -54,14 +56,19 @@ export function SkinPicker({ value, disabled, idPrefix, onChange }: {
     </button></li>;
   }
 
+  const ready = <>
+    <li><button type="button" className="skin-tile" aria-pressed={!value.background && !value.accent} disabled={disabled}
+      onClick={() => { setMessage(''); wear({}); }}>
+      <span className="skin-swatch skin-swatch-none" aria-hidden="true"><Icon name="x" /></span>
+      <span className="skin-name">{t('Aucun')}</span>
+    </button></li>
+    {skins.map(skin => tile(skin, t(skin.name)))}
+  </>;
+  if (simple) return <ul className="skin-grid" aria-label={t('Skins')}>{ready}</ul>;
+
   return <>
     <ul className="skin-grid" aria-label={t('Skins')}>
-      <li><button type="button" className="skin-tile" aria-pressed={!value.background && !value.accent} disabled={disabled}
-        onClick={() => { setMessage(''); wear({}); }}>
-        <span className="skin-swatch skin-swatch-none" aria-hidden="true"><Icon name="x" /></span>
-        <span className="skin-name">{t('Aucun')}</span>
-      </button></li>
-      {skins.map(skin => tile(skin, t(skin.name)))}
+      {ready}
       {mine.map(skin => tile(skin, skin.name))}
       <li><button type="button" className="skin-tile" aria-label={t('Importer un skin')} aria-expanded={importing} aria-controls={idPrefix + '-skin-import'} disabled={disabled}
         onClick={() => { setImporting(open => !open); setError(''); setMessage(''); }}>

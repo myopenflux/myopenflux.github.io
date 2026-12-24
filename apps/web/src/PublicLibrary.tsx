@@ -10,14 +10,14 @@ import { QueueItem } from './QueueList';
 import { getLocale, t } from './i18n';
 
 // En-tête commun aux pages d'une médiathèque reçue et aux exemples : couverture, titre, présentation.
-export function LibraryHero({ titleId, title, description, credit, cover, before, children }: {
-  titleId: string; title: string; description?: string; credit?: string; cover?: ReactNode; before?: ReactNode; children?: ReactNode;
+export function LibraryHero({ titleId, title, description, credit, cover, before, level: Heading = 'h1', children }: {
+  titleId: string; title: string; description?: string; credit?: string; cover?: ReactNode; before?: ReactNode; level?: 'h1' | 'h2'; children?: ReactNode;
 }) {
   return <div className="shared-hero">
     {cover}
     <div className="library-description">
       {before}
-      <h1 id={titleId}>{title}</h1>
+      <Heading id={titleId}>{title}</Heading>
       {description && <p>{description}</p>}
       {credit && <small>{credit}</small>}
       {children}

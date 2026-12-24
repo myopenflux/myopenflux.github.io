@@ -4,14 +4,14 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test('présente MyOpenFlux en trois écrans à la première ouverture, puis plus jamais', async ({ page }) => {
   await page.goto('/');
-  const welcome = page.getByRole('dialog', { name: 'Toutes tes sources, dans tes playlists.' });
+  const welcome = page.getByRole('dialog', { name: 'Tout ce que tu veux regarder, écouter, apprendre.' });
   await expect(welcome).toBeVisible();
   await expect(welcome).toContainText('ton serveur');
   await welcome.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByRole('heading', { name: 'Partage-les, à tes couleurs.' })).toBeVisible();
   await page.getByRole('button', { name: 'Suivant' }).click();
   const last = page.getByRole('dialog', { name: 'À toi de jouer' });
-  await expect(last).toContainText('Pour tes cours :');
+  await expect(last).toContainText('Mon cours');
   await expect(last.getByRole('button', { name: 'Passer' })).toHaveCount(0);
   await last.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -33,7 +33,7 @@ test('« Passer » ferme la présentation et Paramètres permet de la revoir', a
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goto('/#/parametres');
   await page.getByRole('button', { name: 'Revoir la présentation' }).click();
-  await expect(page.getByRole('dialog', { name: 'Toutes tes sources, dans tes playlists.' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Tout ce que tu veux regarder, écouter, apprendre.' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 const root = new URL('../dist/', import.meta.url);
 const assets = (await readdir(new URL('assets/', root))).sort().map((file) => 'assets/' + file);
 const covers = (await readdir(new URL('examples/covers/', root))).sort().map((file) => 'examples/covers/' + file);
-const files = ['index.html', 'manifest.webmanifest', 'icons/favicon.ico', 'icons/apple-touch-icon.png', 'examples/signal.wav', 'examples/flux.mp4', ...covers, ...assets];
+const files = ['index.html', 'manifest.webmanifest', 'icons/favicon.ico', 'icons/apple-touch-icon.png', 'examples/signal.wav', 'examples/flux.mp4', 'examples/logos/bleu-corail.webp', ...covers, ...assets];
 const revision = createHash('sha256');
 for (const file of files) revision.update(await readFile(new URL(file, root)));
 revision.update(await readFile(new URL(import.meta.url)));

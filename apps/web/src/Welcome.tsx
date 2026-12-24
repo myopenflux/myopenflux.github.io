@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from './i18n';
 import { Icon } from './Icon';
+import { StoryCards } from './StoryCards';
 
 const seenKey = 'mof-welcome-seen';
 const openEvent = 'mof-welcome-open';
@@ -9,7 +10,7 @@ function wasSeen() {
   try { return localStorage.getItem(seenKey) === '1'; } catch { return true; }
 }
 
-function markSeen() {
+export function markWelcomeSeen() {
   try { localStorage.setItem(seenKey, '1'); } catch { /* préférence facultative */ }
 }
 
@@ -19,17 +20,12 @@ export function openWelcome() {
 }
 
 const slides = [
-  { icon: 'library', title: 'Toutes tes sources, dans tes playlists.',
-    body: 'Mélange YouTube, Vimeo, MP3, radios, tes fichiers et ton espace personnel (Google Drive, Dropbox, ton serveur) dans une même playlist. Range tes playlists en médiathèques.' },
+  { icon: 'library', title: 'Tout ce que tu veux regarder, écouter, apprendre.',
+    body: 'Réuni au même endroit. Et à partager d’un simple lien.',
+    note: 'YouTube, Vimeo, MP3, podcasts, radios, tes fichiers, Google Drive, Dropbox, ton serveur.' },
   { icon: 'share', title: 'Partage-les, à tes couleurs.',
-    body: 'Envoie une playlist par un simple lien, intègre-la à ton site web ou publie une médiathèque entière. Ajoute ta couleur, ton logo et ton fond.' },
-  { icon: 'sparkles', title: 'À toi de jouer', body: '' },
-] as const;
-
-const uses = [
-  ['Pour toi :', 'toute ta musique, réunie même si elle vient de plusieurs plateformes.'],
-  ['Pour tes cours :', 'vidéos, podcasts et audios d’un module, au même endroit.'],
-  ['Pour ton équipe ou ton site :', 'un espace de ressources à ton image, que chacun peut suivre.'],
+    body: 'Envoie une playlist par un simple lien, intègre-la à ton site web ou publie une médiathèque entière. Ajoute ta couleur, ton logo et ton fond.', note: '' },
+  { icon: 'sparkles', title: 'À toi de jouer', body: '', note: '' },
 ] as const;
 
 /** Présentation en trois écrans, à la première ouverture d'Explorer ou sur demande. */
@@ -52,7 +48,7 @@ export function Welcome({ firstVisit }: { firstVisit: boolean }) {
   }, [open]);
 
   function close(target?: string) {
-    markSeen();
+    markWelcomeSeen();
     setOpen(false);
     if (target) location.hash = target;
   }
@@ -65,13 +61,12 @@ export function Welcome({ firstVisit }: { firstVisit: boolean }) {
       <span className="welcome-brand"><img src="./icons/icon.svg" alt="" width="28" height="28" />MyOpenFlux</span>
       {!last && <button type="button" className="secondary welcome-skip" onClick={() => close()}>{t('Passer')}</button>}
     </div>
-    <div className="welcome-icon" aria-hidden="true"><Icon name={slide.icon} /></div>
+    {!last && <div className="welcome-icon" aria-hidden="true"><Icon name={slide.icon} /></div>}
     <h2 id="welcome-title">{t(slide.title)}</h2>
     {slide.body && <p>{t(slide.body)}</p>}
+    {slide.note && <p className="welcome-note">{t(slide.note)}</p>}
     {last && <>
-      <ul className="welcome-uses">
-        {uses.map(([who, what]) => <li key={who}><strong>{t(who)}</strong> {t(what)}</li>)}
-      </ul>
+      <StoryCards onChoose={() => close()} />
       <p className="welcome-note">{t('Sans compte. Tes playlists restent sur ton appareil tant que tu ne les partages pas.')}</p>
     </>}
     <div className="welcome-dots" role="img" aria-label={t('Écran {current} sur {total}', { current: step + 1, total: slides.length })}>

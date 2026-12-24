@@ -161,7 +161,7 @@ function Results({ data, onPlay, menu }: { data: LibraryIndex; onPlay(media: Med
   </>;
 }
 
-function CreateLink() {
+export function CreateLink() {
   return <a className="button create-playlist" href="#/?ajouter=1"><Icon name="plus" />{t('Créer ma playlist')}</a>;
 }
 

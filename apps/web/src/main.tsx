@@ -22,6 +22,7 @@ import { useWatchLater, SavedMediaShelf } from './WatchLater';
 import { PlaylistHero } from './PlaylistHero';
 import { GestureRow } from './GestureRow';
 import { MediaMenu, PlaylistPicker, type MenuContext } from './MediaMenu';
+import { Tour } from './Tour';
 import { Welcome } from './Welcome';
 import { PersonalVote, useMediaPreferences } from './MediaPreferences';
 import { AddZone } from './AddZone';
@@ -732,6 +733,7 @@ function Router() {
     </AudioLook.Provider>;
   }
   if (path === '/exemple-mediatheque') return <ExamplePage key={hash} library={findExampleLibrary(params.get('id') ?? '')} />;
+  if (path === '/parcours') return <Tour key={hash} id={params.get('histoire') ?? ''} />;
   if (path === '/selection') return <SmartSelection key={hash} id={params.get('playlist') ?? ''} />;
   if (path === '/aleatoire') return <SmartSelection key={hash} shuffle={params} />;
   const section = params.get('section');
