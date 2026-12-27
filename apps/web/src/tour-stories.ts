@@ -6,27 +6,27 @@ import { t } from './i18n';
 // Parcours de présentation : les quatre histoires de la vidéo, avec les mêmes mots.
 // Les textes sont traduits à l'affichage (t), leurs équivalents anglais sont dans i18n/en.ts.
 export type StoryId = 'medias' | 'cours' | 'projet' | 'mediatheque';
-export type Story = { id: StoryId; icon: IconName; name: string; about: string; steps: { say: string; hint: string }[] };
+export type Story = { id: StoryId; icon: IconName; cover: string; name: string; about: string; steps: { say: string; hint: string }[] };
 
 export const stories: readonly Story[] = [
-  { id: 'medias', icon: 'headphones', name: 'Mes vidéos, podcasts et audios', about: 'Tout se lit au même endroit. À la suite.', steps: [
+  { id: 'medias', icon: 'headphones', cover: 'reunion-musique', name: 'Mes vidéos, podcasts et audios', about: 'Tout se lit au même endroit. À la suite.', steps: [
     { say: 'Colle un lien dans ta playlist. Un clip.', hint: 'Le lien est prêt : ajoute-le.' },
     { say: 'Un podcast.', hint: 'Même geste, autre site.' },
     { say: 'Un audio perso.', hint: 'Ici, un son d’essai. Chez toi, un MP3 de ton site.' },
     { say: 'Tout se lit au même endroit. À la suite.', hint: 'Lance un média : le suivant s’enchaîne.' },
   ] },
-  { id: 'cours', icon: 'pencil', name: 'Mon cours', about: 'Envoie-le avec un lien.', steps: [
+  { id: 'cours', icon: 'pencil', cover: 'anglais-bases', name: 'Mon cours', about: 'Envoie-le avec un lien.', steps: [
     { say: 'Prépare un cours avec tes médias.', hint: 'Change l’ordre : glisse une ligne ou touche une flèche.' },
     { say: 'Envoie-le avec un lien.', hint: 'Touche « Copier le lien ».' },
     { say: 'Ton élève l’ouvre. Sans compte, sans rien installer.', hint: 'Voici sa page. Lance un média.' },
   ] },
-  { id: 'projet', icon: 'sparkles', name: 'Mon projet', about: 'Choisis ses couleurs. Ajoute son logo.', steps: [
+  { id: 'projet', icon: 'sparkles', cover: 'ocean', name: 'Mon projet', about: 'Choisis ses couleurs. Ajoute son logo.', steps: [
     { say: 'Crée la page de ton projet.', hint: 'Donne-lui un nom.' },
     { say: 'Choisis ses couleurs.', hint: 'Touche une ambiance : la page change aussitôt.' },
     { say: 'Ajoute son logo.', hint: 'Un logo d’essai est prêt.' },
     { say: 'En ligne, à ton image.', hint: 'Voici la page que ton lien ouvrira.' },
   ] },
-  { id: 'mediatheque', icon: 'library', name: 'Ma médiathèque perso', about: 'On t’a partagé une médiathèque ? Copie-la.', steps: [
+  { id: 'mediatheque', icon: 'library', cover: 'reunion-nature', name: 'Ma médiathèque perso', about: 'On t’a partagé une médiathèque ? Copie-la.', steps: [
     { say: 'On t’a partagé une médiathèque ? Copie-la.', hint: 'Un bouton suffit.' },
     { say: 'Garde l’utile.', hint: 'Retire un média, change l’ordre.' },
     { say: 'Renomme-la.', hint: 'Donne-lui ton titre.' },

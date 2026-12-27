@@ -835,34 +835,10 @@ section[data-discover] .controls { grid-row: 4; justify-content: center; positio
 .share-warning svg { flex-shrink: 0; margin-top: .15rem; }
 .install-hint { margin: .4rem 0 0; color: var(--mof-text-muted); font-size: .92rem; }
 
-/* Présentation à la première ouverture */
-.welcome { width: min(30rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow-y: auto; margin: auto; padding: 1.25rem 1.5rem 1.5rem;
-  color: var(--mof-text); background: var(--mof-surface); border: 1px solid var(--mof-border); border-radius: 24px; text-align: center; }
-.welcome::backdrop { background: rgba(0, 0, 0, .65); backdrop-filter: blur(4px); }
-.welcome-top { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; }
-.welcome-brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
-.welcome-brand img { border-radius: 8px; }
-.welcome-skip { margin-left: auto; }
-.welcome-icon { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; margin: 1.25rem auto 1rem; border-radius: 50%;
-  color: var(--mof-accent-ink); background: var(--mof-accent); }
-.welcome-icon svg { width: 2.1rem; height: 2.1rem; }
-.welcome h2 { margin: 0 0 .6rem; font-size: 1.45rem; line-height: 1.2; }
-.welcome p { margin: 0 auto; max-width: 26rem; color: var(--mof-text-muted); line-height: 1.5; }
-.welcome p.welcome-note { margin-top: .6rem; font-size: .88rem; }
+/* Points d'avancement du parcours */
 .welcome-dots { display: flex; justify-content: center; gap: .4rem; margin: 1.25rem 0 1rem; }
 .welcome-dots span { width: .5rem; height: .5rem; border-radius: 50%; background: var(--mof-border-interactive); }
 .welcome-dots span[data-active] { width: 1.4rem; border-radius: 1rem; background: var(--mof-accent); }
-.welcome-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
-.welcome-actions button { min-width: 8rem; }
-.welcome { padding-bottom: 0 !important; }
-.welcome-actions { position: sticky; bottom: 0; padding: .75rem 0 1.25rem; background: var(--mof-surface); }
-@media (max-height: 760px), (max-width: 30rem) {
-  .welcome { padding: 1rem 1.1rem 1.25rem; }
-  .welcome-icon { width: 3.25rem; height: 3.25rem; margin: .5rem auto .6rem; }
-  .welcome-icon svg { width: 1.6rem; height: 1.6rem; }
-  .welcome h2 { font-size: 1.25rem; }
-  .welcome-dots { margin: .75rem 0 .5rem; }
-}
 
 /* Vérifier les liens, favori « Ajouter à MyOpenFlux » */
 .link-check { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
@@ -997,7 +973,9 @@ button.browse-card.shared-card:hover .shared-cover, button.browse-card.shared-ca
 .story-cards a:hover { border-color: var(--mof-accent); }
 .story-cards strong, .story-cards small { display: block; }
 .story-cards small { margin-top: .1rem; color: var(--mof-text-muted); font-size: .875rem; line-height: 1.35; }
-.story-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--mof-accent); color: var(--mof-accent-ink); }
+.story-art { position: relative; display: block; width: 4.5rem; height: 4.5rem; overflow: hidden; border-radius: 12px; color: #fff; }
+.story-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.story-art .icon { position: absolute; right: .3rem; bottom: .3rem; width: 1.6rem; height: 1.6rem; padding: .35rem; border-radius: 50%; background: rgba(8, 9, 15, .8); }
 @media (min-width: 48rem) { .tour > .story-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .tour { scroll-margin-top: .5rem; }

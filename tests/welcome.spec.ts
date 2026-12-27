@@ -2,18 +2,28 @@ import { expect, test } from '@playwright/test';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('présente MyOpenFlux en trois écrans à la première ouverture, puis plus jamais', async ({ page }) => {
+test('présente MyOpenFlux en une intro à la première ouverture, puis plus jamais', async ({ page }) => {
   await page.goto('/');
-  const welcome = page.getByRole('dialog', { name: 'Tout ce que tu veux regarder, écouter, apprendre.' });
-  await expect(welcome).toBeVisible();
-  await expect(welcome).toContainText('ton serveur');
-  await welcome.getByRole('button', { name: 'Suivant' }).click();
-  await expect(page.getByRole('heading', { name: 'Partage-les, à tes couleurs.' })).toBeVisible();
-  await page.getByRole('button', { name: 'Suivant' }).click();
-  const last = page.getByRole('dialog', { name: 'À toi de jouer' });
-  await expect(last).toContainText('Mon cours');
-  await expect(last.getByRole('button', { name: 'Passer' })).toHaveCount(0);
-  await last.getByRole('button', { name: 'Commencer' }).click();
+  const welcome = page.getByRole('dialog');
+  await expect(welcome).toHaveAccessibleName('Tout ce que tu veux regarder, écouter, apprendre.');
+  await expect(welcome).toContainText('à partager d’un simple lien');
+  // Elle avance seule : la fin de la barre de temps passe à la scène suivante, et l'ensemble reste court.
+  const bar = page.locator('.film-segments i');
+  let total = 0;
+  for (const name of ['Mes vidéos, podcasts et audios', 'Mon cours', 'Mon projet', 'Ma médiathèque perso', 'À toi de jouer']) {
+    total += await bar.evaluate(item => {
+      const [animation] = item.getAnimations();
+      const { duration } = animation.effect!.getComputedTiming();
+      animation.finish();
+      return Number(duration);
+    });
+    await expect(welcome).toContainText(name);
+  }
+  expect(total).toBeLessThanOrEqual(25_000);
+  await expect(welcome).toHaveAccessibleName('À toi de jouer');
+  await expect(welcome.getByRole('listitem')).toHaveCount(4);
+  await expect(welcome.getByRole('button', { name: 'Passer' })).toHaveCount(0);
+  await welcome.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Explorer' })).toBeVisible();
   await expect(page.locator('.example-library')).toHaveCount(4);

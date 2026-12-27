@@ -25,12 +25,10 @@ const savedCards = async (page: Page) => {
 test('la présentation mène aux quatre usages, et une histoire faite de bout en bout ne touche pas à la bibliothèque', async ({ page }) => {
   const calls = await isolate(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Suivant' }).click();
-  await page.getByRole('button', { name: 'Suivant' }).click();
+  for (let step = 0; step < 5; step++) await page.getByRole('button', { name: 'Suivant' }).click();
   const cards = page.getByRole('dialog', { name: 'À toi de jouer' }).getByRole('listitem');
   await expect(cards).toHaveText([/Mes vidéos, podcasts et audios/, /Mon cours/, /Mon projet/, /Ma médiathèque perso/]);
   await cards.nth(0).getByRole('link').click();
-
   await say(page, 'Colle un lien dans ta playlist. Un clip.');
   const add = page.getByRole('button', { name: 'Ajouter à la file' });
   await expect(page.getByLabel('Lien du média')).toHaveValue(/youtube\.com/);
@@ -134,6 +132,47 @@ test('« Ma médiathèque perso » : copier, retirer, renommer, garder', async (
   await expect(await savedCards(page)).toContainText('Mon volcan');
 });
 
+test('l’accueil mène à l’essai en un geste, et l’essai à l’histoire en images', async ({ page }) => {
+  await isolate(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Suivant' }).click();
+  await page.getByRole('button', { name: 'Suivant' }).click();
+  await expect(page.getByRole('dialog', { name: 'Envoie-le avec un lien.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Essayer' }).click();
+  await say(page, 'Prépare un cours avec tes médias.');
+  await expect(page.locator('.studio-row')).toHaveCount(4);
+  await page.getByRole('link', { name: 'Voir en images' }).click();
+  await expect(page.locator('.film-art')).toBeVisible();
+  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Suivant' }).click();
+  await page.getByRole('link', { name: 'Essayer moi-même' }).click();
+  await expect(page.locator('.studio-row')).toHaveCount(4);
+});
+
+test('une histoire avance seule, se met en pause et se parcourt au clavier', async ({ page }) => {
+  const calls = await isolate(page);
+  await page.goto('/#/parcours?histoire=projet&film=1');
+  await say(page, 'Crée la page de ton projet.');
+  // La fin de la barre de temps fait passer à la scène suivante.
+  const finish = () => page.locator('.film-segments i').evaluate(bar => bar.getAnimations()[0].finish());
+  await finish();
+  await say(page, 'Choisis ses couleurs.');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  expect(await page.locator('.film').evaluate(film => film.getAnimations({ subtree: true }).filter(item => item instanceof CSSAnimation && item.playState === 'running').length)).toBe(0);
+  await page.getByRole('button', { name: 'Reprendre' }).click();
+  await page.keyboard.press('ArrowRight');
+  await say(page, 'Ajoute son logo.');
+  await page.keyboard.press('ArrowLeft');
+  await say(page, 'Choisis ses couleurs.');
+  for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Suivant' }).click();
+  await expect(page.getByRole('link', { name: 'Créer ma playlist' })).toBeVisible();
+  await page.getByRole('link', { name: 'Voir « Ma médiathèque perso »' }).click();
+  await say(page, 'On t’a partagé une médiathèque ? Copie-la.');
+  await page.getByRole('link', { name: 'Quitter le parcours' }).click();
+  await expect(page.getByRole('heading', { name: 'Explorer' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(calls).toEqual([]);
+});
+
 const ids = ['medias', 'cours', 'projet', 'mediatheque'];
 
 for (const locale of ['fr-FR', 'en-US']) {
@@ -154,6 +193,33 @@ for (const locale of ['fr-FR', 'en-US']) {
         expect(violations.map(({ id: rule, nodes }) => ({ rule, step: `${id} ${step}`, targets: nodes.map(node => node.target.join(' ')) }))).toEqual([]);
         // L'interface seule : les titres des médias gardent leur langue d'origine.
         if (locale === 'en-US') await expect(page.locator('.tour-guide')).not.toContainText(/[àâéèêëîïôûùç’]\w* (?:ta|ton|tes|un|une|de|la)\b|Démo|Continuer|Retour/);
+        if (step < steps) await next.click();
+      }
+    }
+    await context.close();
+  });
+}
+
+for (const [locale, width, height] of [['fr-FR', 320, 568], ['en-US', 390, 780], ['en-US', 1280, 720], ['fr-FR', 740, 360]] as const) {
+  test(`l’accueil et les histoires tiennent à l’écran, animations réduites (${locale}, ${width} × ${height})`, async ({ browser }) => {
+    test.slow();
+    const context = await browser.newContext({ locale, reducedMotion: 'reduce', viewport: { width, height } });
+    const page = await context.newPage();
+    await isolate(page);
+    for (const id of ['accueil', ...ids]) {
+      await page.goto(id === 'accueil' ? '/' : `/#/parcours?histoire=${id}&film=1`);
+      const next = page.locator('.film-next');
+      await expect(next).toBeVisible();
+      // Animations réduites : rien n'avance sans la personne, donc pas de bouton Pause.
+      await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+      const steps = await page.locator('.film-segments > span').count();
+      for (let step = 0; step <= steps; step++) {
+        const where = `${id} ${step}`;
+        expect(await page.locator('.film').evaluate(film => film.scrollWidth - film.clientWidth), where).toBeLessThanOrEqual(0);
+        if (width > 320) expect(await page.locator('.film').evaluate(film => film.scrollHeight - film.clientHeight), where).toBeLessThanOrEqual(0);
+        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+        expect(violations.map(({ id: rule, nodes }) => ({ rule, where, targets: nodes.map(node => node.target.join(' ')) }))).toEqual([]);
+        if (locale === 'en-US') await expect(page.locator('.film-say')).not.toContainText(/[àâéèêëîïôûùç’]\w* (?:ta|ton|tes|un|une|de|la)\b|Essayer|Créer/);
         if (step < steps) await next.click();
       }
     }

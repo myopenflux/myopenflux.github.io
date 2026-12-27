@@ -23,6 +23,7 @@ import { SkinPicker } from './SkinPicker';
 import { StoryCards } from './StoryCards';
 import { MediaThumb } from './Thumb';
 import { courseEntries, findStory, isPlayable, logoImage, receivedEntries, sampleMedia, samples, trialLogo, type Story } from './tour-stories';
+import { TourFilm } from './TourFilm';
 import { markWelcomeSeen } from './Welcome';
 import { WorkspaceDock } from './WorkspaceDock';
 import { t } from './i18n';
@@ -30,10 +31,10 @@ import { t } from './i18n';
 const mediaCount = (count: number) => t('{count, plural, one {# média} other {# médias}}', { count });
 
 /**
- * Parcours de présentation. La personne fait les vrais gestes, avec les composants de l'app, mais sur une démo
+ * Parcours de présentation : l'essai, et l'histoire en images à la demande (TourFilm). La personne y fait les vrais gestes, avec les composants de l'app, mais sur une démo
  * gardée en mémoire : ni sa bibliothèque ni sa file ne changent, sauf si elle choisit de garder la démo à la fin.
  */
-export function Tour({ id }: { id: string }) {
+export function Tour({ id, film }: { id: string; film: boolean }) {
   const story = findStory(id);
   // Rien ne se lit ici : le lecteur vide ne sert qu'à la barre de navigation commune.
   const [player] = useState(() => createPlayer(() => document.body));
@@ -42,6 +43,7 @@ export function Tour({ id }: { id: string }) {
   useEffect(markWelcomeSeen, []);
   const title = story ? t(story.name) : t('À toi de jouer');
   useEffect(() => { document.title = `${title} · MyOpenFlux`; }, [title]);
+  if (story && film) return <TourFilm story={story} />;
   return <main>
     <header>
       <div className="brand"><Brand /></div>
@@ -98,6 +100,7 @@ function StoryRun({ story }: { story: Story }) {
         <div className="welcome-dots" role="img" aria-label={ended ? t('Parcours terminé') : t('Étape {current} sur {total}', { current: step + 1, total: story.steps.length })}>
           {story.steps.map((item, index) => <span key={item.say} data-active={index === step || undefined} />)}
         </div>
+        <a className="tour-quit" href={`#/parcours?histoire=${story.id}&film=1`} aria-label={t('Voir en images')} title={t('Voir en images')}><Icon name="play" /></a>
         <a className="tour-quit" href="#/explorer" aria-label={t('Quitter le parcours')}><Icon name="x" /></a>
       </div>
       <div aria-live="polite">

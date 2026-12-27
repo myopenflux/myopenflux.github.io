@@ -7,6 +7,7 @@ import { mediaBookmarkKey, parseLocalFile, type Media } from '../../../packages/
 import '../../../packages/design/design/tokens.css';
 import './style.css';
 import './player.css';
+import './film.css';
 import { registerOffline } from './offline';
 import { Playlists } from './Playlists';
 import { MediaCatalog } from './MediaCatalog';
@@ -733,7 +734,7 @@ function Router() {
     </AudioLook.Provider>;
   }
   if (path === '/exemple-mediatheque') return <ExamplePage key={hash} library={findExampleLibrary(params.get('id') ?? '')} />;
-  if (path === '/parcours') return <Tour key={hash} id={params.get('histoire') ?? ''} />;
+  if (path === '/parcours') return <Tour key={hash} id={params.get('histoire') ?? ''} film={params.has('film')} />;
   if (path === '/selection') return <SmartSelection key={hash} id={params.get('playlist') ?? ''} />;
   if (path === '/aleatoire') return <SmartSelection key={hash} shuffle={params} />;
   const section = params.get('section');
